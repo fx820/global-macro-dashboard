@@ -1,0 +1,3157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>全球宏观行情看板 V2.24 · 清理历史遗留描述（删除顶部「一眼自检」常驻横幅与「手机Via浏览器」折叠说明区+小屏首访自动展开逻辑+全部悬空CSS/JS引用·零报错零回归·环境自检红框警告完整保留）+其余功能与V2.23完全一致</title>
+<style>
+:root{
+  --bg:#0b0f1a; --card:#141a26; --card2:#1a2233;
+  --line:rgba(255,255,255,.07); --txt:#f5f7fa; --sub:#8b93a7;
+  --up:#ff5d5d; --down:#3ddc97; --flat:#9aa3b5;
+  --gold:#f5b942; --bond:#5aa2ff; --usd:#22d3ee; --aud:#e879f9; --nzd:#a3e635;
+  --hs:#f472b6; --ndq:#818cf8; --jpy:#38bdf8; --caj:#10b981;
+  --oil:#ff9f5d; --cu:#e8a87c; --y2:#7da7ff; --hyg:#c084fc; --move:#64d2c8;
+  --mon:#ffd166; --ucy:#fb7185; --hyo:#f97316; --sfr:#2dd4bf;
+  --li:#4ade80;   /* V2.17：碳酸锂·广期所（新能源绿） */
+  --al:#9fb8d8;   /* V2.19：沪铝·上期所（铝银蓝） */
+  --btc:#f7931a;  /* V2.23：比特币 BTC（币橙） */
+  --eth:#627eea;  /* V2.23：以太坊 ETH（币蓝紫） */
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{
+  min-height:100vh; background:var(--bg); color:var(--txt);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Segoe UI",Roboto,sans-serif;
+  background-image:radial-gradient(900px 500px at 15% -10%,rgba(90,130,255,.14),transparent 60%),
+                   radial-gradient(800px 480px at 100% 0%,rgba(245,185,66,.10),transparent 55%);
+  background-attachment:fixed; padding:18px 16px 28px;
+}
+.wrap{max-width:980px;margin:0 auto}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+h1{font-size:clamp(1.3rem,4.5vw,1.7rem);font-weight:800;letter-spacing:.5px}
+.statusbox{display:flex;align-items:center;gap:12px;margin-top:10px}
+#lastSync{font-size:12.5px;color:var(--sub)}
+#lastSync b{color:#dfe5f0;font-weight:700;font-variant-numeric:tabular-nums}
+#lastSync .rel{color:#9fb4d8;font-weight:600}
+#syncState{font-size:12px;color:var(--sub)}
+#btnSync{
+  display:inline-flex;align-items:center;gap:7px;cursor:pointer;user-select:none;flex:none;
+  background:linear-gradient(135deg,#243050,#1b2438);border:1px solid rgba(255,255,255,.14);
+  color:#e8ecf5;border-radius:12px;padding:9px 16px;font-size:13.5px;font-weight:600;
+  transition:transform .15s,box-shadow .15s;box-shadow:0 4px 14px rgba(0,0,0,.35);
+}
+#btnSync:active{transform:scale(.96)}
+#btnSync .ic{display:inline-block;font-size:15px;line-height:1}
+#btnSync.loading .ic{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:16px}
+@media(max-width:720px){.grid{grid-template-columns:1fr;gap:12px}body{padding:14px 12px 24px}}
+.card{
+  position:relative;background:linear-gradient(180deg,var(--card2),var(--card));
+  border:1px solid var(--line);border-radius:18px;padding:16px 16px 14px 16px;
+  box-shadow:0 10px 30px rgba(0,0,0,.35);overflow:hidden;
+  transition:transform .18s,border-color .18s;
+}
+.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3.5px;background:var(--accent);opacity:.9}
+.card:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.16)}
+.chead{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--flat);flex:none;box-shadow:0 0 0 3px rgba(255,255,255,.04)}
+.dot.live{background:var(--down);animation:pulse 1.6s ease-out infinite}
+.dot.ref{background:var(--gold)}
+.dot.stale{background:#fb923c}
+.dot.snap{background:#67e8f9}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(61,220,151,.45)}70%{box-shadow:0 0 0 8px rgba(61,220,151,0)}100%{box-shadow:0 0 0 0 rgba(61,220,151,0)}}
+.cname{font-size:15.5px;font-weight:700;letter-spacing:.3px}
+.ccode{color:var(--sub);font-weight:500;font-size:11.5px;margin-left:6px}
+.freq{flex:none;font-size:10px;font-weight:600;letter-spacing:.4px;padding:2.5px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.13);color:#9fb4d8;background:rgba(90,162,255,.08)}
+.freq.m{color:#d8b36a;background:rgba(216,179,106,.08);border-color:rgba(216,179,106,.28)}
+.freq.q{color:#b48ce8;background:rgba(180,140,232,.09);border-color:rgba(180,140,232,.28)}
+.freq.b{color:#67e8f9;background:rgba(103,232,249,.09);border-color:rgba(103,232,249,.3)}
+.badge{
+  margin-left:auto;flex:none;font-size:10.5px;font-weight:700;letter-spacing:.5px;
+  padding:3.5px 9px;border-radius:999px;border:1px solid var(--line);
+  color:var(--gold);background:rgba(245,185,66,.10);
+}
+.badge.live{color:var(--down);background:rgba(61,220,151,.10);border-color:rgba(61,220,151,.25)}
+.badge.stale{color:#fb923c;background:rgba(251,146,60,.10);border-color:rgba(251,146,60,.3)}
+.badge.snap{color:#67e8f9;background:rgba(103,232,249,.10);border-color:rgba(103,232,249,.32)}
+.value{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:2px 0 4px}
+.num{
+  font-size:clamp(2.1rem,7vw,2.7rem);font-weight:800;letter-spacing:.5px;
+  font-variant-numeric:tabular-nums;line-height:1.15;
+}
+.unit{color:var(--sub);font-size:12.5px;font-weight:500}
+.chg{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;min-height:20px}
+.chg.up{color:var(--up)} .chg.down{color:var(--down)} .chg.flat{color:var(--flat)}
+.meta{margin-top:9px;font-size:12.5px;color:var(--sub);line-height:1.7;font-variant-numeric:tabular-nums}
+.meta b{color:#c8cfdd;font-weight:600}
+.redline{margin-top:9px;font-size:12px;line-height:1.65;color:#ff9b9b;background:rgba(255,93,93,.07);border:1px solid rgba(255,93,93,.18);border-radius:10px;padding:7px 10px}
+.redline .rl-t{font-weight:700}
+.bocnote{margin-top:9px;font-size:12px;line-height:1.7;color:#ffd9a8;background:rgba(245,185,66,.09);border:1px solid rgba(245,185,66,.3);border-radius:10px;padding:7px 10px}
+.bocnote b{font-weight:700}
+.bocnote.live{color:#a9eccf;background:rgba(61,220,151,.08);border-color:rgba(61,220,151,.3)}
+.src{margin-top:8px;font-size:11.5px;color:#6d7688}
+.spark{height:46px;margin-top:8px;opacity:.95}
+.spark svg{width:100%;height:100%;display:block}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding-top:12px;border-top:1px dashed rgba(255,255,255,.08)}
+.links a{
+  display:inline-flex;align-items:center;gap:5px;text-decoration:none;cursor:pointer;
+  color:#dfe4ee;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.11);
+  border-radius:10px;padding:7.5px 12px;font-size:12.5px;font-weight:600;min-height:34px;
+  transition:background .15s,transform .12s,border-color .15s;
+}
+.links a:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.22)}
+.links a:active{transform:scale(.96)}
+.links a.hot{background:linear-gradient(135deg,rgba(245,185,66,.18),rgba(245,185,66,.08));border-color:rgba(245,185,66,.4)}
+.links a.chart{background:linear-gradient(135deg,rgba(90,162,255,.16),rgba(90,162,255,.06));border-color:rgba(90,162,255,.38);color:#cfe0ff}
+.links a.chart:hover{background:rgba(90,162,255,.22)}
+.stitle{margin:26px 2px 0;font-size:14.5px;font-weight:800;color:#dfe5f0;display:flex;align-items:center;gap:10px;letter-spacing:.5px}
+.stitle .sline{flex:1;height:1px;background:linear-gradient(90deg,rgba(255,255,255,.16),transparent)}
+.stitle .tag{font-size:11px;color:var(--sub);font-weight:500;letter-spacing:0}
+/* ===== V2.6 数据时效标注 ===== */
+.fresh{margin-top:9px;display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;letter-spacing:.2px;color:#5ad0a8;background:rgba(61,220,151,.08);border:1px solid rgba(61,220,151,.25);border-radius:999px;padding:3px 10px}
+.fresh .fclk{font-size:10px;opacity:.85}
+.fresh b{font-weight:800}
+.fresh.old{color:#d8b36a;background:rgba(216,179,106,.08);border-color:rgba(216,179,106,.32)}
+.fresh.older{color:#fb923c;background:rgba(251,146,60,.09);border-color:rgba(251,146,60,.34)}
+.sfresh{flex:none;font-size:11px;font-weight:700;color:#5ad0a8;background:rgba(61,220,151,.10);border:1px solid rgba(61,220,151,.28);border-radius:999px;padding:3px 10px;white-space:nowrap}
+.sfresh.old{color:#d8b36a;background:rgba(216,179,106,.10);border-color:rgba(216,179,106,.34)}
+.sfresh.older{color:#fb923c;background:rgba(251,146,60,.10);border-color:rgba(251,146,60,.36)}
+@media(max-width:720px){.fresh{font-size:10.5px;padding:2.5px 8px}.sfresh{font-size:10px;padding:2px 8px}}
+/* ===== 弹层 ===== */
+.modal{position:fixed;inset:0;background:rgba(4,8,16,.74);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;z-index:60;padding:14px}
+.modal[hidden]{display:none}
+.mbox{width:100%;max-width:880px;max-height:92vh;overflow:auto;background:linear-gradient(180deg,#1c2436,#141a26);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:16px 16px 14px;box-shadow:0 26px 90px rgba(0,0,0,.65)}
+.mhead{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.mtitle{font-size:16px;font-weight:800}
+.mclose{margin-left:auto;flex:none;cursor:pointer;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:#e8ecf5;border-radius:10px;width:34px;height:34px;font-size:15px;font-weight:700}
+.mclose:active{transform:scale(.94)}
+.msub{font-size:12px;color:var(--sub);margin-bottom:10px;line-height:1.7}
+.mchart{border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.025);padding:10px 6px 4px}
+.mchart svg{width:100%;height:auto;display:block}
+.mfoot{margin-top:10px;font-size:11.5px;color:#6d7688;line-height:1.8}
+.nodata{padding:30px 12px;text-align:center;color:var(--sub);font-size:13px;line-height:2.1}
+.nodata .big{font-size:30px}
+.mlinks{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
+.mlinks a{display:inline-flex;align-items:center;gap:5px;text-decoration:none;cursor:pointer;color:#dfe4ee;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.11);border-radius:10px;padding:8px 13px;font-size:12.5px;font-weight:600}
+.mlinks a:active{transform:scale(.96)}
+/* ===== V2.2 历史弹层：区间切换 + 全卡点击 + 移动端适配 ===== */
+.rgs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.rgs[hidden]{display:none}
+.rgs a{display:inline-flex;align-items:center;text-decoration:none;cursor:pointer;
+  color:#c7cfdd;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.13);
+  border-radius:999px;padding:5px 12px;font-size:12px;font-weight:600;
+  transition:background .15s,border-color .15s}
+.rgs a:hover{background:rgba(255,255,255,.12)}
+.rgs a.on{color:#0d1220;background:linear-gradient(135deg,#8ab8ff,#5aa2ff);border-color:transparent}
+.card{cursor:pointer}
+.card:active{transform:scale(.995)}
+@media(max-width:720px){
+  .modal{padding:0;align-items:flex-end}
+  .mbox{max-width:100%;max-height:94vh;border-radius:18px 18px 0 0;border-bottom:none;padding:14px 12px 12px}
+  .mtitle{font-size:15px}
+  .mchart{padding:8px 2px 2px}
+  .rgs a{padding:4.5px 10px;font-size:11.5px}
+}
+/* ===== Fed 押注区（概率条） ===== */
+.fedrows{display:flex;flex-direction:column;gap:9px;margin-top:8px}
+.fedrow{display:flex;align-items:center;gap:10px}
+.flab{flex:none;width:78px;font-size:12.5px;font-weight:700}
+.flab.hawk{color:#ff8fa3}.flab.mid{color:#ffd166}.flab.dove{color:#3ddc97}
+.fbar{flex:1;height:14px;background:rgba(255,255,255,.06);border-radius:999px;overflow:hidden}
+.fbar i{display:block;height:100%;border-radius:999px}
+.fbar i.hawk{background:linear-gradient(90deg,rgba(255,143,163,.5),rgba(255,143,163,.92))}
+.fbar i.mid{background:linear-gradient(90deg,rgba(255,209,102,.5),rgba(255,209,102,.92))}
+.fbar i.dove{background:linear-gradient(90deg,rgba(61,220,151,.5),rgba(61,220,151,.92))}
+.fval{flex:none;width:52px;text-align:right;font-size:14.5px;font-weight:800;font-variant-numeric:tabular-nums}
+@media(max-width:720px){.flab{width:66px;font-size:12px}.fval{width:46px;font-size:13.5px}}
+/* ===== V2.10 顶部Tab切换 + ⭐自选股专区 ===== */
+.tabs{display:flex;gap:10px;margin:16px 0 0;flex-wrap:wrap}
+.tabs a{display:inline-flex;align-items:center;gap:6px;padding:9px 20px;border-radius:12px;
+  border:1px solid var(--line);background:rgba(255,255,255,.045);color:var(--sub);
+  font-size:14.5px;font-weight:700;text-decoration:none;cursor:pointer;user-select:none;transition:all .15s}
+.tabs a:hover{background:rgba(255,255,255,.09);color:var(--txt)}
+.tabs a.on{color:#0d1220;background:linear-gradient(135deg,#8ab8ff,#5aa2ff);border-color:transparent;
+  box-shadow:0 4px 14px rgba(90,162,255,.25)}
+.wadd{display:flex;align-items:center;gap:10px;margin:14px 0 4px;flex-wrap:wrap}
+.wadd input{flex:1;min-width:210px;padding:10px 14px;border-radius:10px;border:1px solid var(--line);
+  background:var(--card2);color:var(--txt);font-size:14px;letter-spacing:1px;
+  font-variant-numeric:tabular-nums;outline:none;transition:border-color .15s}
+.wadd input::placeholder{color:#5d6678;letter-spacing:0;font-size:12px}
+.wadd input:focus{border-color:#5aa2ff}
+.wadd button{padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card2);
+  color:var(--txt);font-size:13.5px;font-weight:700;cursor:pointer;transition:transform .15s,opacity .15s}
+.wadd button:active{transform:scale(.95)}
+.wadd #wAdd{background:linear-gradient(135deg,#8ab8ff,#5aa2ff);border-color:transparent;color:#0d1220}
+.wadd #wSync.loading{opacity:.55;pointer-events:none}
+#wMsg{font-size:12.5px;color:var(--sub);line-height:1.6;flex:none;max-width:100%}
+#wMsg.ok{color:#3ddc97}
+#wMsg.err{color:#ff9b6a}
+.whint{color:#5d6678;font-size:11.5px;margin:10px 2px 0;line-height:1.9}
+.wempty{grid-column:1/-1;padding:46px 16px;text-align:center;color:var(--sub);font-size:13.5px;line-height:2.2;
+  background:linear-gradient(180deg,var(--card2),var(--card));border:1px dashed var(--line);border-radius:18px}
+.wempty .big{font-size:34px}
+#wGrid .chead{padding-right:30px}
+.wdel{position:absolute;top:12px;right:10px;width:26px;height:26px;border-radius:9px;
+  border:1px solid transparent;background:rgba(255,255,255,.05);color:var(--sub);
+  font-size:13px;line-height:24px;text-align:center;cursor:pointer;user-select:none;transition:all .15s;z-index:2}
+.wdel:hover{background:rgba(255,93,93,.16);color:#ff7b7b;border-color:rgba(255,93,93,.4)}
+.wdel:active{transform:scale(.92)}
+@media(max-width:720px){.wadd input{min-width:150px}.tabs a{padding:8px 14px;font-size:13px}}
+/* ═══════════ V2.14 流动性监测：状态标注条（偏松/预警/压力/危机 四级配色） ═══════════ */
+.statline{margin-top:7px;padding:6px 10px;border-radius:9px;font-size:11.5px;line-height:1.6;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--sub)}
+.statline b{color:var(--txt)}
+.statline.s-ok{border-color:rgba(61,220,151,.45);background:rgba(61,220,151,.10)}
+.statline.s-warn{border-color:rgba(245,185,66,.5);background:rgba(245,185,66,.12)}
+.statline.s-stress{border-color:rgba(255,127,66,.55);background:rgba(255,127,66,.13)}
+.statline.s-crisis{border-color:rgba(255,93,93,.6);background:rgba(255,93,93,.15);animation:statPulse 1.6s ease-in-out infinite}
+@keyframes statPulse{0%,100%{opacity:1}50%{opacity:.7}}
+@media(max-width:720px){.statline{font-size:11px;padding:5px 8px;border-radius:8px}}
+/* ═══════════ V2.11 手机Via适配 + 自选导入导出 ═══════════ */
+body{touch-action:manipulation}
+.vg-path{
+  display:block;margin:6px 0;padding:9px 12px;border-radius:10px;user-select:all;cursor:text;
+  background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.14);color:#8fd0ff;
+  font-family:ui-monospace,Consolas,Menlo,monospace;font-size:12px;word-break:break-all
+}
+.wio-btn{
+  padding:11px 16px;min-height:44px;border-radius:11px;cursor:pointer;font-size:13.5px;font-weight:700;
+  border:1px solid rgba(245,185,66,.4);color:#ffd9a8;background:rgba(245,185,66,.10);
+  transition:transform .15s;font-family:inherit
+}
+.wio-btn:active{transform:scale(.95)}
+.wio-btn.primary{background:linear-gradient(135deg,#8ab8ff,#5aa2ff);color:#0d1220;border-color:transparent}
+#wioModal textarea{
+  width:100%;min-height:110px;resize:vertical;padding:11px 13px;border-radius:10px;
+  border:1px solid var(--line);background:rgba(0,0,0,.3);color:var(--txt);
+  font-family:ui-monospace,Consolas,Menlo,monospace;font-size:13.5px;line-height:1.8;outline:none
+}
+#wioModal textarea:focus{border-color:#5aa2ff}
+.wio-btnrow{display:flex;gap:9px;flex-wrap:wrap;margin-top:11px}
+.wio-note{font-size:12px;color:var(--sub);line-height:1.8;margin-top:9px}
+.wio-count{font-size:12px;color:#9fb4d8;margin-top:8px;min-height:16px}
+/* V2.11 小屏/触屏优化：粘性tab · 44px+命中区 · 16px输入防WebView聚焦缩放 */
+@media(max-width:720px){
+  body{padding:12px 10px 20px}
+  .tabs{position:sticky;top:0;z-index:40;margin-top:10px;padding:8px 0;
+    background:rgba(11,15,26,.96);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+  .tabs a{padding:11px 16px;min-height:44px;font-size:13.5px;border-radius:13px}
+  .card{padding:14px 14px 12px;border-radius:16px}
+  .cname{font-size:16px}
+  .num{font-size:clamp(2.3rem,9vw,2.6rem)}
+  .meta{font-size:12.5px}
+  .links{gap:8px;margin-top:10px;padding-top:10px}
+  .links a{padding:10px 13px;min-height:44px;font-size:13px;border-radius:12px}
+  .mclose{width:40px;height:40px;font-size:16px}
+  .wdel{width:36px;height:36px;font-size:15px;line-height:34px;border-radius:10px;top:10px;right:10px}
+  .wadd{gap:8px}
+  .wadd input{flex:1 1 100%;min-width:0;font-size:16px;padding:12px 14px}
+  .wadd button{flex:1 1 auto;min-height:46px;padding:12px 10px;font-size:13.5px}
+  #wMsg{flex-basis:100%}
+  .stitle{font-size:13px}
+  .vg-path{font-size:11.5px}
+  .wio-btn{padding:12px 14px;font-size:13px}
+}
+/* ═══════════ V2.13 离线快照识别：环境警示横幅 + 页面时钟心跳 ═══════════ */
+#envBanner{display:none;margin:0 0 12px;padding:15px 16px;border-radius:16px;
+  background:linear-gradient(180deg,rgba(255,93,93,.16),rgba(255,93,93,.05)),linear-gradient(180deg,var(--card2),var(--card));
+  border:1.5px solid rgba(255,93,93,.55);box-shadow:0 6px 22px rgba(255,93,93,.15)}
+#envBanner.show{display:block}
+#envBanner .eb-t{display:flex;align-items:center;gap:8px;font-size:16.5px;font-weight:900;color:#ffb4b4;letter-spacing:.3px;line-height:1.5}
+#envBanner .eb-t .eb-ic{font-size:20px;animation:ebblink 1.1s infinite;flex:none}
+@keyframes ebblink{0%,100%{opacity:1}50%{opacity:.35}}
+#envBanner .eb-d{margin:9px 0 2px;font-size:13px;line-height:1.9;color:#ffd9d9}
+#envBanner .eb-d b{color:#ffb4b4}
+#envBanner .eb-steps{margin:10px 0 2px;background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:11px 13px;font-size:12.5px;line-height:2;color:#ffe3e3}
+#envBanner .eb-steps b{color:#ffd08a}
+#envBanner .eb-close{margin-top:10px;width:100%;padding:11px;border-radius:11px;border:1px solid rgba(255,146,99,.45);
+  background:rgba(255,146,99,.12);color:#ffc9a8;font-size:13.5px;font-weight:800;cursor:pointer}
+#envBanner .eb-close:active{transform:scale(.97)}
+#liveStrip{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:12px 0 0;padding:10px 14px;border-radius:13px;
+  background:linear-gradient(180deg,rgba(61,220,151,.08),rgba(61,220,151,.02)),linear-gradient(180deg,var(--card2),var(--card));
+  border:1px solid rgba(61,220,151,.30);font-size:13px;line-height:1.75}
+#liveStrip .ls-dot{width:9px;height:9px;border-radius:50%;background:#3ddc97;box-shadow:0 0 8px rgba(61,220,151,.9);flex:none}
+#liveStrip b{color:#7dedb4;font-variant-numeric:tabular-nums}
+#liveStrip .ls-clock{font-weight:800;font-size:14.5px;color:#7dedb4;font-variant-numeric:tabular-nums;letter-spacing:.5px}
+@media(max-width:720px){#envBanner .eb-t{font-size:15px}#liveStrip{font-size:12.5px}#liveStrip .ls-clock{font-size:13.5px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- ═══════════ V2.13 环境自检警示横幅（识别离线快照/沙箱/联网全失败环境，脚本检测到即显示；正常打开时隐藏） ═══════════ -->
+  <div id="envBanner" role="alert">
+    <div class="eb-t"><span class="eb-ic">⚠️</span><span id="ebTitle">当前是静态快照，指标不会更新</span></div>
+    <div class="eb-d" id="ebDetail"></div>
+    <div class="eb-steps" id="ebSteps"></div>
+    <button class="eb-close" id="ebClose">我知道了：先看这份数据，稍后按上面步骤恢复实时</button>
+  </div>
+  <header>
+    <div>
+      <h1>🌍 全球宏观行情看板 V2.24</h1>
+    </div>
+  </header>
+
+  <!-- ═══════════ V2.10 顶部Tab切换 ═══════════ -->
+  <div class="tabs" id="tabs">
+    <a class="tab on" id="tabBtn-macro" href="javascript:void(0)">🌐 宏观行情</a>
+    <a class="tab" id="tabBtn-watch" href="javascript:void(0)">⭐ 自选股</a>
+  </div>
+
+  <!-- ═══════════ V2.13 页面时钟心跳（此钟由页面脚本每秒走动；在离线快照中时钟冻结——对照手机当前时间一眼识破） ═══════════ -->
+  <div id="liveStrip">
+    <span class="ls-dot" id="lsDot"></span>
+    <span>页面时钟 <span class="ls-clock" id="lsClock">———— ——:——:——</span>（每秒走动）</span>
+  </div>
+
+  <div id="pane-macro">
+  <div class="statusbox">
+    <button id="btnSync"><span class="ic">⟳</span><span id="btnSyncTxt">立即刷新</span></button>
+    <div>
+      <div id="lastSync">尚未刷新 · 打开页面将自动拉取</div>
+      <div id="syncState"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════ 核心指数专区 ═══════════ -->
+  <div class="stitle" style="margin-top:16px">🌐 核心行情专区 <span class="sline"></span><span class="tag">指数/汇率/个股 · 实时自动拉取 · 点卡片或「📈 历史」看历史走势</span><span class="sfresh" id="sf-core" title="本专区数据真实最新时间">数据更新：—</span></div>
+  <main class="grid">
+
+    <!-- ⓪ 沪深300 -->
+    <section class="card" id="card-hs300" style="--accent:var(--hs)">
+      <div class="chead"><span class="dot" id="dot-hs300"></span>
+        <span class="cname">沪深300<span class="ccode">CSI 300 · 000300</span></span>
+        <span class="freq">实时</span>
+        <span class="badge" id="badge-hs300">参考值</span>
+      </div>
+      <div class="value"><span class="num" id="num-hs300">3,901.77</span><span class="unit">点位</span></div>
+      <div class="chg down" id="chg-hs300">▼ 52.80（-1.34%）</div>
+      <div class="meta" id="meta-hs300">日内 <b>3,901.70 ~ 3,931.47</b> ｜ 成交额 <b>1,475亿</b> 元 ｜ 52周区间 <b>3,898.24 ~ 5,059.66</b></div>
+      <div class="fresh" id="fresh-hs300"><span class="fclk">🕐</span>数据更新：—</div>
+      <div class="src" id="src-hs300">参考值 · 2026-11-23 10:08 盘中 · 腾讯行情</div>
+      <div class="links">
+        <a class="chart" data-key="hs300" href="javascript:void(0)">📈 历史</a>
+        <a class="hot" href="https://quote.eastmoney.com/zs000300.html" target="_blank" rel="noopener noreferrer">东财·沪深300</a>
+        <a href="https://finance.sina.com.cn/realstock/company/sh000300/nc.shtml" target="_blank" rel="noopener noreferrer">新浪·沪深300</a>
+        <a href="https://www.csindex.com.cn/" target="_blank" rel="noopener noreferrer">🏛 中证指数</a>
+      </div>
+    </section>
+
+    <!-- ⓪ 纳斯达克指数 -->
+    <section class="card" id="card-nasdaq" style="--accent:var(--ndq)">
+      <div class="chead"><span class="dot" id="dot-nasdaq"></span>
+        <span class="cname">纳斯达克指数<span class="ccode">NASDAQ · IXIC</span></span>
+        <span class="freq">实时</span>
+        <span class="badge" id="badge-nasdaq">参考值</span>
+      </div>
+      <div class="value"><span class="num" id="num-nasdaq">22,617.73</span><span class="unit">点位</span></div>
+      <div class="chg down" id="chg-nasdaq">▼ 1,261.47（-5.28%）</div>
+      <div class="meta" id="meta-nasdaq">52周区间 <b>20,690.25 ~ 27,722.75</b> ｜ 美股 21:30–04:00（北京时间）盘中自动刷新</div>
+      <div class="fresh" id="fresh-nasdaq"><span class="fclk">🕐</span>数据更新：—</div>
+      <div class="src" id="src-nasdaq">参考值 · 2026-11-20 美股收盘 · 腾讯行情</div>
+      <div class="links">
+        <a class="chart" data-key="nasdaq" href="javascript:void(0)">📈 历史</a>
+        <a class="hot" href="https://cn.investing.com/indices/nasdaq-composite" target="_blank" rel="noopener noreferrer">英为财情·纳指</a>
+        <a href="https://gu.qq.com/usIXIC/gp" target="_blank" rel="noopener noreferrer">腾讯·纳斯达克</a>
+        <a href="https://quote.eastmoney.com/center/hszs.html" target="_blank" rel="noopener noreferrer">东财·全球指数</a>
+      </div>
+    </section>
+
+    <!-- ⓪ 美元兑日元 -->
+    <section class="card" id="card-usdjpy" style="--accent:var(--jpy)">
+      <div class="chead"><span class="dot" id="dot-usdjpy"></span>
+        <span class="cname">美元兑日元<span class="ccode">USD/JPY</span></span>
+        <span class="freq">实时</span>
+        <span class="badge" id="badge-usdjpy">参考值</span>
+      </div>
+      <div class="value"><span class="num" id="num-usdjpy">158.95</span><span class="unit">日元</span></div>
+      <div class="chg up" id="chg-usdjpy">▲ 0.40（+0.25%）</div>
+      <div class="meta" id="meta-usdjpy">日内 <b>158.49 ~ 159.04</b> ｜ 52周区间 <b>152.19 ~ 163.85</b></div>
+      <div class="fresh" id="fresh-usdjpy"><span class="fclk">🕐</span>数据更新：—</div>
+      <div class="src" id="src-usdjpy">参考值 · 2026-11-23 10:08 盘中 · 腾讯行情</div>
+      <div class="links">
+        <a class="chart" data-key="usdjpy" href="javascript:void(0)">📈 历史</a>
+        <a class="hot" href="https://cn.investing.com/currencies/usd-jpy" target="_blank" rel="noopener noreferrer">英为财情·USD/JPY</a>
+        <a href="https://quote.eastmoney.com/forex/USDJPY.html" target="_blank" rel="noopener noreferrer">东财·美元兑日元</a>
+        <a href="https://www.jin10.com" target="_blank" rel="noopener noreferrer">金十</a>
+      </div>
+    </section>
+
+    <!-- ⓪ 美元兑人民币（V2.12 修复：主值实时化——中行直连(罕达)→腾讯在岸即期(主显)→东财离岸CNH兜底→构建时中行快照(末位)，口径醒目标注绝不静默） -->
+    <section class="card" id="card-usdcny" style="--accent:var(--ucy)">
+      <div class="chead"><span class="dot" id="dot-usdcny"></span>
+        <span class="cname">美元兑人民币<span class="ccode">在岸即期实时 · 中行卖出牌价快照对照</span></span>
+        <span class="freq b">牌价</span>
+        <span class="badge live" id="badge-usdcny">实时</span>
+      </div>
+      <div class="value"><span class="num" id="num-usdcny">6.6770</span><span class="unit" id="unit-usdcny">人民币</span></div>
+      <div class="chg up" id="chg-usdcny">▲ 0.0056（+0.08%）</div>
+      <div class="meta" id="meta-usdcny">日内 <b>6.6727 ~ 6.6778</b> ｜ 52周区间 <b>6.6482 ~ 7.0646</b> ｜ 中行卖出牌价(快照) <b>669.42</b>/100美元＝<b>6.6942</b>元（11-23 10:03 核验）</div>
+      <div class="fresh" id="fresh-usdcny"><span class="fclk">🕐</span>数据更新：—</div>
+      <div class="bocnote live" id="bocnote-usdcny">🟢 当前口径：<b>在岸即期 USD/CNY · 实时</b>（1美元单位）——中行官网未开放跨域授权、浏览器直连不可达，V2.12 起主值改用腾讯在岸即期实时价；中行卖出牌价以快照保留在下行 meta 与「🏛中行牌价官网」直链（构建时核验 2026-11-23 10:03）</div>
+      <div class="redline">⚠ <b class="rl-t">红线：</b>快速升破 <b>6.90</b>（近10年最密集区）＝ 人民币贬值压力/资本外流警报；持续下探 <b>6.60</b> 下方 ＝ 升值过强压制出口结汇（中行卖出牌价口径对应 690.00/660.00，点差约+0.2%~0.3%）</div>
+      <div class="src" id="src-usdcny">构建时核验 · 2026-11-23 10:08 · 腾讯行情·在岸即期 whUSDCNY（打开页面自动拉最新，停留期间每5分钟刷新）</div>
+      <div class="links">
+        <a class="chart" data-key="usdcny" href="javascript:void(0)">📈 历史（即期口径）</a>
+        <a class="hot" href="https://www.boc.cn/sourcedb/whpj/" target="_blank" rel="noopener noreferrer">🏛 中行牌价官网</a>
+        <a href="https://cn.investing.com/currencies/usd-cny" target="_blank" rel="noopener noreferrer">英为财情·USD/CNY</a>
+        <a href="https://www.jin10.com" target="_blank" rel="noopener noreferrer">金十</a>
+      </div>
+    </section>
+
+    <!-- ⓪ 澳元兑人民币 -->
+    <section class="card" id="card-audcny" style="--accent:var(--aud)">
+      <div class="chead"><span class="dot" id="dot-audcny"></span>
+        <span class="cname">澳元兑人民币<span class="ccode">AUD/CNY</span></span>
+        <span class="freq">实时</span>
+        <span class="badge" id="badge-audcny">参考值</span>
+      </div>
+      <div class="value"><span class="num" id="num-audcny">4.4328</span><span class="unit">人民币</span></div>
+      <div class="chg up" id="chg-audcny">▲ 0.0203（+0.46%）</div>
+      <div class="meta" id="meta-audcny">日内 <b>4.4105 ~ 4.4359</b> ｜ 52周区间 <b>4.4014 ~ 4.9310</b></div>
+      <div class="fresh" id="fresh-audcny"><span class="fclk">🕐</span>数据更新：—</div>
+      <div class="src" id="src-audcny">参考值 · 2026-11-23 10:08 盘中 · 腾讯行情</div>
+      <div class="links">
+        <a class="chart" data-key="audcny" href="javascript:void(0)">📈 历史</a>
+        <a class="hot" href="https://cn.investing.com/currencies/aud-cny" target="_blank" rel="noopener noreferrer">英为财情·AUD/CNY</a>
+        <a href="https://quote.eastmoney.com/forex/AUDCNH.html" target="_blank" rel="noopener noreferrer">东财·澳元兑人民币</a>
+        <a href="https://www.jin10.com" target="_blank" rel="noopener noreferrer">金十</a>
+      </div>
+    </section>
+
+    <!-- ⓪ 新元兑人民币 -->
+    <section class="card" id="card-nzdcny" style="--accent:var(--nzd)">
+      <div class="chead"><span class="dot" id="dot-nzdcny"></span>
+        <span class="cname">新元兑人民币<span class="ccode">NZD/CNY</span></span>
+        <span class="freq">实时</span>
+        <span class="badge" id="badge-nzdcny">参考值</span>
+      </div>
+      <div class="value"><span class="num" id="num-nzdcny">3.6552</span><span class="unit">人民币</span></div>
+      <div class="chg up" id="chg-nzdcny">▲ 0.0069（+0.19%）</div>
+      <div class="meta" id="meta-nzdcny">日内 <b>3.6469 ~ 3.6596</b> ｜ 52周区间 <b>3.6127 ~ 4.2230</b></div>
+      <div class="fresh" id="fresh-nzdcny"><span class="fclk">🕐</span>数据更新：—</div>
+      <div class="src" id="src-nzdcny">参考值 · 2026-11-23 10:08 盘中 · 腾讯行情</div>
+      <div class="links">
+        <a class="chart" data-key="nzdcny" href="javascript:void(0)">📈 历史</a>
+        <a class="hot" href="https://cn.investing.com/currencies/nzd-cny" target="_blank" rel="noopener noreferrer">英为财情·NZD/CNY</a>
+        <a href="https://quote.eastmoney.com/forex/NZDCNH.html" target="_blank" rel="noopener noreferrer">东财·新元兑人民币</a>
+        <a href="https://www.jin10.com" target="_blank" rel="noopener noreferrer">金十</a>
+      </div>
+    </section>
+
+    <!-- ⓪ 春秋航空 -->
+    <section class="card" id="card-caj" style="--accent:var(--caj)">
+      <div class="chead"><span class="dot" id="dot-caj"></span>
+        <span class="cname">春秋航空<span class="ccode">A股 · 601021</span></span>
+        <span class="freq">实时</span>
+        <span class="badge" id="badge-caj">参考值</span>
+      </div>
+      <div class="value"><span class="num" id="num-caj">44.63</span><span class="unit">元/股</span></div>
+      <div class="chg down" id="chg-caj">▼ 0.11（-0.25%）</div>
+      <div class="meta" id="meta-caj">日内 <b>44.20 ~ 44.97</b> ｜ 成交额 <b>0.70亿</b> 元</div>
+      <div class="fresh" id="fresh-caj"><span class="fclk">🕐</span>数据更新：—</div>
+      <div class="src" id="src-caj">参考值 · 2026-11-23 10:08 盘中 · 腾讯行情</div>
+      <div class="links">
+        <a class="chart" data-key="caj" href="javascript:void(0)">📈 历史</a>
+        <a class="hot" href="https://quote.eastmoney.com/sh601021.html" target="_blank" rel="noopener noreferrer">东财·春秋航空</a>
+        <a href="https://xueqiu.com/S/SH601021" target="_blank" rel="noopener noreferrer">雪球·601021</a>
+        <a href="https://finance.sina.com.cn/realstock/company/sh601021/nc.shtml" target="_blank" rel="noopener noreferrer">新浪·春秋航空</a>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ═══════════ 实时 · 日频区 ═══════════ -->
+  <div class="stitle">📈 实时 · 日频区 <span class="sline"></span><span class="tag">价格面 · 自动拉取 · 点卡片或「📈 历史」看历史走势</span><span class="sfresh" id="sf-rt" title="本专区数据真实最新时间">数据更新：—</span></div>
+  <main class="grid">
+
+    <!-- ① 上金所黄金 Au99.99（V2.9：国内人民币口径 · 元/克） -->
+    <section class="card" id="card-gold" style="--accent:var(--gold)">
+      <div class="chead"><span class="dot" id="dot-gold"></span>
+        <span class="cname">上金所黄金 Au99.99<span class="ccode">上海黄金交易所 · 元/克</span></span>
+        <span class="freq">实时</span>
+        <span class="badge" id="badge-gold">参考值</span>
+      </div>
+      <div class="value"><span class="num" id="num-gold">775.67</span><span class="unit">元/克</span></div>
+      <div class="chg up" id="chg-gold">▲ 7.45（+0.97%）</div>
+      <div class="meta" id="meta-gold">日内 <b>755.0 ~ 783.0</b>（含夜盘）｜ Au(T+D) <b>772.22</b> ｜ 伦敦金现 <b>3,591.31</b> 美元/盎司 ｜ 52周区间 <b>757.40 ~ 1,249.12</b>（沪金主连期货口径快照）</div>
+      <div class="fresh" id="fresh-gold"><span class="fclk">🕐</span>数据更新：—</div>
+      <div class="src" id="src-gold">参考值 · 2026-11-23 10:12 盘中 · 多源核验（东财SGE＋上金所官网同刻对齐）</div>
+      <div class="links">
+        <a class="chart" data-key="gold" href="javascript:void(0)">📈 历史</a>
+        <a class="hot" href="https://www.sge.com.cn/sjzx/mrhq" target="_blank" rel="noopener noreferrer">🏛 上金所·每日行情</a>
+        <a href="https://quote.eastmoney.com/qihuo/aum.html" target="_blank" rel="noopener noreferrer">东财·沪金主连</a>
+        <a href="https://cn.investing.com/commodities/gold" target="_blank" rel="noopener noreferrer">英为财情·黄金</a>
+        <a href="https://www.jin10.com" target="_blank" rel="noopener noreferrer">金十</a>
+      </div>
+    </section>
+
+    <!-- ② 10年期美债收益率 -->
+    <section class="card" id="card-y10" style="--accent:var(--bond)">
+      <div class="chead"><span class="dot" id="dot-y10"></span>
+        <span class="cname">10年期美债收益率<span class="ccode">US10Y</span></span>
+        <span class="freq">实时</span>
+        <span class="badge" id="badge-y10">参考值</span>
+      </div>
+      <div class="value"><span class="num" id="num-y10">4.9200</span><span class="unit">%</span></div>
+      <div class="chg down" id="chg-y10">▼ 0.1200（-2.38%）</div>
+      <div class="meta" id="meta-y10">昨收 <b>5.0400%</b>（11-19）｜ 52周区间 <b>3.97 ~ 5.31</b> ｜ 日收盘口径 · 实时源为东财行情（另有数据中心兜底）</div>
+      <div class="fresh" id="fresh-y10"><span class="fclk">🕐</span>数据更新：—</div>
+      <div class="src" id="src-y10">参考值 · 2026-11-20 收盘 · 东方财富数据中心</div>
+      <div class="links">
+        <a class="chart" data-key="y10" href="javascript:void(0)">📈 历史</a>
+        <a class="hot" href="https://data.eastmoney.com/cjsj/zmgzsyl.html" target="_blank" rel="noopener noreferrer">🏛 东财·中美国债收益率</a>
+        <a href="https://cn.investing.com/rates-bonds/u.s.-10-year-bond-yield" target="_blank" rel="noopener noreferrer">英为财情·10Y</a>
+      </div>
+    </section>
+
+    <!-- ③ 美元指数 -->
+    <section class="card" id="card-dxy" style="--accent:var(--usd)">
+      <div class="chead"><span class="dot" id="dot-dxy"></span>
+        <span class="cname">美元指数<span class="ccode">DXY · USDX</span></span>
+        <span class="freq">实时</span>
+        <span class="badge" id="badge-dxy">参考值</span>
+      </div>
+      <div class="value"><span class="num" id="num-dxy">103.7400</span><span class="unit">点位</span></div>
+      <div class="chg down" id="chg-dxy">▼ 0.12（-0.12%）</div>
+      <div class="meta" id="meta-dxy">52周区间 <b>95.76 ~ 104.43</b>（日内高低自动拉取后显示）</div>
+      <div class="fresh" id="fresh-dxy"><span class="fclk">🕐</span>数据更新：—</div>
+      <div class="src" id="src-dxy">参考值 · 2026-11-23 10:08 盘中 · 腾讯行情</div>
+      <div class="links">
+        <a class="chart" data-key="dxy" href="javascript:void(0)">📈 历史</a>
+        <a class="hot" href="https://cn.investing.com/indices/usdollar" target="_blank" rel="noopener noreferrer">英为财情·美元指数</a>
+        <a href="https://www.jin10.com" target="_blank" rel="noopener noreferrer">金十</a>
+      </div>
+    </section>
+
+    <!-- ④ 布伦特原油 -->
+    <section class="card" id="card-oil" style="--accent:var(--oil)">
+      <div class="chead"><span class="dot" id="dot-oil"></span>
+        <span class="cname">布伦特原油<span class="ccode">Brent · 美元/桶</span></span>
+        <span class="freq">实时</span>
+        <span class="badge" id="badge-oil">参考值</span>
+      </div>
+      <div class="value"><span class="num" id="num-oil">92.31</span><span class="unit">美元/桶</span></div>
+      <div class="chg down" id="chg-oil">▼ 0.28（-0.30%）</div>
+      <div class="meta" id="meta-oil">日内 <b>91.57 ~ 92.48</b> ｜ WTI <b>83.27</b>（-0.20%）｜ 52周区间 <b>58.82 ~ 113.86</b> ｜ 布-WTI价差骤宽＝供给/运输出问题</div>
+      <div class="fresh" id="fresh-oil"><span class="fclk">🕐</span>数据更新：—</div>
+      <div class="src" id="src-oil">参考值 · 2026-11-23 10:07 盘中 · 腾讯行情</div>
+      <div class="redline">⚠ <b class="rl-t">红线：</b>&gt;120–130 ＝ 二次通胀警戒（触发加息加码）；&lt;65 或单月急跌&gt;20% ＝ 需求衰退警报；90–110 ＝ 通胀压力区</div>
+      <div class="links">
+        <a class="chart" data-key="oil" href="javascript:void(0)">📈 历史</a>
+        <a class="chart" data-key="cl" href="javascript:void(0)">📈 WTI历史</a>
+        <a class="hot" href="https://cn.investing.com/commodities/brent-oil" target="_blank" rel="noopener noreferrer">英为财情·布伦特</a>
+        <a href="https://quote.eastmoney.com/globalfuture/B00Y.html" target="_blank" rel="noopener noreferrer">东财·布伦特B00Y</a>
+        <a href="https://oil.fx678.com/" target="_blank" rel="noopener noreferrer">汇通财经·原油</a>
+        <a href="https://www.jin10.com" target="_blank" rel="noopener noreferrer">金十</a>
+      </div>
+    </section>
+
+    <!-- ⑤ COMEX铜 -->
+    <section class="card" id="card-cu" style="--accent:var(--cu)">
+      <div class="chead"><span class="dot" id="dot-cu"></span>
+        <span class="cname">COMEX 铜「铜博士」<span class="ccode">HG · 美分/磅</span></span>
+        <span class="freq">实时</span>
+        <span class="badge" id="badge-cu">参考值</span>
+      </div>
+      <div class="value"><span class="num" id="num-cu">555.64</span><span class="unit">美分/磅</span></div>
+      <div class="chg down" id="chg-cu">▼ 0.29（-0.05%）</div>
+      <div class="meta" id="meta-cu">伦铜 <b>12,092.5</b> 美元/吨 ｜ 52周区间 <b>530.20 ~ 690.45</b> ｜ 与油价互验全球需求</div>
+      <div class="fresh" id="fresh-cu"><span class="fclk">🕐</span>数据更新：—</div>
+      <div class="src" id="src-cu">参考值 · 2026-11-23 10:08 盘中 · 腾讯行情</div>
+      <div class="redline">⚠ <b class="rl-t">红线：</b>单月跌超 10% 或 铜金比创新低 ＝ 全球需求衰退警报</div>
+      <div class="links">
+        <a class="chart" data-key="cu" href="javascript:void(0)">📈 历史</a>
+        <a class="hot" href="https://cn.investing.com/commodities/copper" target="_blank" rel="noopener noreferrer">英为财情·铜</a>
+        <a href="https://quote.eastmoney.com/globalfuture/HG00Y.html" target="_blank" rel="noopener noreferrer">东财·COMEX铜HG00Y</a>
+        <a href="https://www.jin10.com" target="_blank" rel="noopener noreferrer">金十</a>
+      </div>
+    </section>
+
+    <!-- ⑤′ 广期所碳酸锂主力（V2.17新增：东财主连主源 → 当期主力月合约兜底 → 构建时多源核验快照） -->
+    <section class="card" id="card-li" style="--accent:var(--li)">
+      <div class="chead"><span class="dot" id="dot-li"></span>
+        <span class="cname">碳酸锂<span class="ccode">广期所 GFEX LC · 元/吨</span></span>
+        <span class="freq">实时</span>
+        <span class="badge" id="badge-li">参考值</span>
+      </div>
+      <div class="value"><span class="num" id="num-li">83,040</span><span class="unit">元/吨</span></div>
+      <div class="chg down" id="chg-li">▼ 6,840（-7.61%）</div>
+      <div class="meta" id="meta-li">日内 <b>82,620 ~ 88,400</b> ｜ 主力 LC2701 · 昨结 <b>89,880</b> ｜ 52周区间 <b>81,520 ~ 205,260</b> ｜ 新能源产业链景气温度计</div>
+      <div class="fresh" id="fresh-li"><span class="fclk">🕐</span>数据更新：—</div>
+      <div class="src" id="src-li">参考值 · 2026-11-25 11:13 盘中 · 多源核验（东财期货站＋新浪日K昨结同刻对齐）</div>
+      <div class="redline">⚠ <b class="rl-t">红线：</b>与铜/油互验中国制造业需求；急跌破前低 ＝ 新能源排产/补库降温警报；放量急拉创新高 ＝ 抢装补库过热（警惕情绪透支）</div>
+      <div class="links">
+        <a class="chart" data-key="li" href="javascript:void(0)">📈 历史</a>
+        <a class="hot" href="https://quote.eastmoney.com/qihuo/lcm.html" target="_blank" rel="noopener noreferrer">东财·碳酸锂主连</a>
+        <a href="https://quote.eastmoney.com/qihuo/LC2701.html" target="_blank" rel="noopener noreferrer">东财·主力月LC2701</a>
+        <a href="http://www.gfex.com.cn/" target="_blank" rel="noopener noreferrer">🏛 广期所官网</a>
+      </div>
+    </section>
+
+    <!-- ⑤″ 上期所沪铝主力（V2.19新增：东财主连主源 → 当期主力月合约兜底 → 构建时多源核验快照） -->
+    <section class="card" id="card-al" style="--accent:var(--al)">
+      <div class="chead"><span class="dot" id="dot-al"></span>
+        <span class="cname">沪铝<span class="ccode">上期所 SHFE AL · 元/吨</span></span>
+        <span class="freq">实时</span>
+        <span class="badge" id="badge-al">参考值</span>
+      </div>
+      <div class="value"><span class="num" id="num-al">21,220</span><span class="unit">元/吨</span></div>
+      <div class="chg up" id="chg-al">▲ 25（+0.12%）</div>
+      <div class="meta" id="meta-al">日内 <b>21,000 ~ 21,305</b> ｜ 主力 AL2701 · 昨结 <b>21,195</b> ｜ 52周区间 <b>20,600 ~ 25,640</b> ｜ 全球制造业需求与国内地产基建温度计</div>
+      <div class="fresh" id="fresh-al"><span class="fclk">🕐</span>数据更新：—</div>
+      <div class="src" id="src-al">参考值 · 2026-12-01 15:00 收盘 · 多源核验（东财期货站 futsseapi＋新浪 AL0 5分钟线/日K 同刻对齐）</div>
+      <div class="redline">⚠ <b class="rl-t">红线：</b>与铜/油互验全球制造业需求；单月跌超 10% ＝ 地产基建/出口链降温警报；库存大降＋放量急拉 ＝ 补库过热（警惕情绪透支）</div>
+      <div class="links">
+        <a class="chart" data-key="al" href="javascript:void(0)">📈 历史</a>
+        <a class="hot" href="https://quote.eastmoney.com/qihuo/alm.html" target="_blank" rel="noopener noreferrer">东财·沪铝主连</a>
+        <a href="https://quote.eastmoney.com/qihuo/AL2701.html" target="_blank" rel="noopener noreferrer">东财·主力月AL2701</a>
+        <a href="https://www.shfe.com.cn/" target="_blank" rel="noopener noreferrer">🏛 上期所官网</a>
+      </div>
+    </section>
+
+
+    <!-- ⑤‴ 比特币 BTC（V2.23新增：Gate.io现货24h ticker主源 → 新浪全球期货BTC日K末根兜底 → 构建时快照；东财push2数字货币板块全域实测不可达·如实弃用） -->
+    <section class="card" id="card-btc" style="--accent:var(--btc)">
+      <div class="chead"><span class="dot" id="dot-btc"></span>
+        <span class="cname">比特币<span class="ccode">BTC · 美元</span></span>
+        <span class="freq">24小时</span>
+        <span class="badge" id="badge-btc">参考值</span>
+      </div>
+      <div class="value"><span class="num" id="num-btc">51,044</span><span class="unit">美元</span></div>
+      <div class="chg down" id="chg-btc">▼ 4,888（-8.72%）</div>
+      <div class="meta" id="meta-btc">24小时 <b>50,107 ~ 56,005</b> ｜ 52周区间 <b>50,605 ~ 97,800</b> ｜ 全球流动性风险偏好温度计（7×24）</div>
+      <div class="fresh" id="fresh-btc"><span class="fclk">🕐</span>数据更新：—</div>
+      <div class="src" id="src-btc">参考值 · 2026-12-04 17:02 快照 · Gate.io BTC/USDT（24小时滚动涨跌口径）</div>
+      <div class="redline">⚠ <b class="rl-t">红线：</b>与纳指/美元流动性同向共振；24小时跌超10%＋全网爆仓放量 ＝ 杠杆连环清算恐慌（本周正在演绎）；议息/非农夜波动放大</div>
+      <div class="links">
+        <a class="chart" data-key="btc" href="javascript:void(0)">📈 历史</a>
+        <a class="hot" href="https://cn.investing.com/currencies/btc-usd" target="_blank" rel="noopener noreferrer">英为财情·BTC</a>
+        <a href="https://www.coingecko.com/en/coins/bitcoin" target="_blank" rel="noopener noreferrer">CoinGecko·BTC</a>
+        <a href="https://www.jin10.com" target="_blank" rel="noopener noreferrer">金十</a>
+      </div>
+    </section>
+
+    <!-- ⑤⁗ 以太坊 ETH（V2.23新增：Gate.io现货24h ticker主源（新浪全球期货无ETH·实测null弃用）→ 构建时快照） -->
+    <section class="card" id="card-eth" style="--accent:var(--eth)">
+      <div class="chead"><span class="dot" id="dot-eth"></span>
+        <span class="cname">以太坊<span class="ccode">ETH · 美元</span></span>
+        <span class="freq">24小时</span>
+        <span class="badge" id="badge-eth">参考值</span>
+      </div>
+      <div class="value"><span class="num" id="num-eth">1,549</span><span class="unit">美元</span></div>
+      <div class="chg down" id="chg-eth">▼ 20（-1.26%）</div>
+      <div class="meta" id="meta-eth">24小时 <b>1,480 ~ 1,665</b> ｜ 52周区间 <b>1,552 ~ 2,776</b> ｜ 加密市场风险偏好β放大器</div>
+      <div class="fresh" id="fresh-eth"><span class="fclk">🕐</span>数据更新：—</div>
+      <div class="src" id="src-eth">参考值 · 2026-12-04 17:02 快照 · Gate.io ETH/USDT（24小时滚动涨跌口径）</div>
+      <div class="redline">⚠ <b class="rl-t">红线：</b>跟随BTC但β更高（跌市通常更深）；24小时跌超12% ＝ 加密风险偏好崩塌警报；ETH/BTC持续走弱 ＝ 资金撤离加密风险资产</div>
+      <div class="links">
+        <a class="chart" data-key="eth" href="javascript:void(0)">📈 历史</a>
+        <a class="hot" href="https://cn.investing.com/currencies/eth-usd" target="_blank" rel="noopener noreferrer">英为财情·ETH</a>
+        <a href="https://www.coingecko.com/en/coins/ethereum" target="_blank" rel="noopener noreferrer">CoinGecko·ETH</a>
+        <a href="https://www.jin10.com" target="_blank" rel="noopener noreferrer">金十</a>
+      </div>
+    </section>
+
+    <!-- ⑥ 美债2Y + 2s10s利差 -->
+    <section class="card" id="card-y2" style="--accent:var(--y2)">
+      <div class="chead"><span class="dot" id="dot-y2"></span>
+        <span class="cname">美债 2Y 与 2s10s 利差<span class="ccode">US2Y</span></span>
+        <span class="freq">实时</span>
+        <span class="badge" id="badge-y2">参考值</span>
+      </div>
+      <div class="value"><span class="num" id="num-y2">4.6300</span><span class="unit">%</span></div>
+      <div class="chg down" id="chg-y2">▼ 0.1300（-2.73%）</div>
+      <div class="meta" id="meta-y2">2s10s 利差 <b>+29.0bp</b>（10Y−2Y，曲线已转正）｜ 52周区间 <b>3.38 ~ 4.92</b></div>
+      <div class="fresh" id="fresh-y2"><span class="fclk">🕐</span>数据更新：—</div>
+      <div class="src" id="src-y2">参考值 · 2026-11-20 收盘 · 东方财富数据中心</div>
+      <div class="redline">⚠ <b class="rl-t">红线：</b>倒挂解除后快速走陡 &gt;60bp ＝ 机构风险释放期；再度倒挂 ＝ 衰退定价回归</div>
+      <div class="links">
+        <a class="chart" data-key="y2" href="javascript:void(0)">📈 历史</a>
+        <a class="hot" href="https://data.eastmoney.com/cjsj/zmgzsyl.html" target="_blank" rel="noopener noreferrer">🏛 东财·中美国债收益率</a>
+        <a href="https://cn.investing.com/rates-bonds/u.s.-2-year-bond-yield" target="_blank" rel="noopener noreferrer">英为财情·2Y</a>
+      </div>
+    </section>
+
+    <!-- ⑦ HYG 高收益债ETF（HY利差代理） -->
+    <section class="card" id="card-hyg" style="--accent:var(--hyg)">
+      <div class="chead"><span class="dot" id="dot-hyg"></span>
+        <span class="cname">HY利差代理 · HYG<span class="ccode">iBoxx高收益债ETF</span></span>
+        <span class="freq">日频</span>
+        <span class="badge" id="badge-hyg">参考值</span>
+      </div>
+      <div class="value"><span class="num" id="num-hyg">76.33</span><span class="unit">美元</span></div>
+      <div class="chg down" id="chg-hyg">▼ 0.20（-0.26%）</div>
+      <div class="meta" id="meta-hyg">52周区间 <b>76.33 ~ 81.18</b>｜ 美国高收益信用风向标</div>
+      <div class="fresh" id="fresh-hyg"><span class="fclk">🕐</span>数据更新：—</div>
+      <div class="src" id="src-hyg">参考值 · 2026-11-20 美股收盘 · 腾讯行情</div>
+      <div class="redline">⚠ <b class="rl-t">红线：</b>急跌破位 ＝ HY利差走阔；利差升破 <b>3.5%</b>（现约2.7%历史低位）＝ 危机确认</div>
+      <div class="links">
+        <a class="chart" data-key="hyg" href="javascript:void(0)">📈 历史</a>
+        <a class="hot" href="https://cn.investing.com/search/?q=HYG" target="_blank" rel="noopener noreferrer">英为财情·HYG</a>
+        <a href="https://quote.eastmoney.com/us/HYG.html" target="_blank" rel="noopener noreferrer">东财·美股HYG</a>
+        <a href="https://www.jin10.com" target="_blank" rel="noopener noreferrer">金十</a>
+      </div>
+    </section>
+
+    <!-- ⑧ MOVE代理（TLT + 10Y日波动） -->
+    <section class="card" id="card-move" style="--accent:var(--move)">
+      <div class="chead"><span class="dot" id="dot-move"></span>
+        <span class="cname">MOVE代理 · TLT<span class="ccode">20Y+美债ETF</span></span>
+        <span class="freq">日频</span>
+        <span class="badge" id="badge-move">参考值</span>
+      </div>
+      <div class="value"><span class="num" id="num-move">81.45</span><span class="unit">美元</span></div>
+      <div class="chg up" id="chg-move">▲ 1.10（+1.37%）</div>
+      <div class="meta" id="meta-move">10Y单日变动 <b>-12.0bp</b>（|Δ|&gt;15bp＝债市恐慌升温）｜ 52周区间 <b>77.11 ~ 90.82</b></div>
+      <div class="fresh" id="fresh-move"><span class="fclk">🕐</span>数据更新：—</div>
+      <div class="src" id="src-move">参考值 · 2026-11-20 美股收盘 · 腾讯行情</div>
+      <div class="redline">⚠ <b class="rl-t">红线：</b>MOVE指数 &gt;130 警戒、&gt;150 危险（国内无直看）；代理口径：10Y单日 ±15bp、TLT 振幅骤然放大</div>
+      <div class="links">
+        <a class="chart" data-key="move" href="javascript:void(0)">📈 历史</a>
+        <a class="hot" href="https://cn.investing.com/search/?q=TLT" target="_blank" rel="noopener noreferrer">英为财情·TLT</a>
+        <a href="https://quote.eastmoney.com/us/TLT.html" target="_blank" rel="noopener noreferrer">东财·美股TLT</a>
+        <a href="https://cn.investing.com/search/?q=MOVE" target="_blank" rel="noopener noreferrer">英为财情·MOVE</a>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ═══════════ V2.14 流动性监测区（危机判定双硬指标：信用利差 HY OAS ＋ 回购利率 SOFR） ═══════════ -->
+  <div class="stitle">💧 流动性监测区 <span class="sline"></span><span class="tag">流动性危机判定双硬指标 · 日频 · 实时链路＋构建时快照兜底 · 口径醒目标注绝不静默</span><span class="sfresh" id="sf-liq" title="本专区数据真实最新时间">数据更新：—</span></div>
+  <main class="grid">
+
+    <!-- ① 信用利差 HY OAS -->
+    <section class="card" id="card-hyoas" style="--accent:var(--hyo)">
+      <div class="chead"><span class="dot" id="dot-hyoas"></span>
+        <span class="cname">信用利差 HY OAS<span class="ccode">美国高收益债期权调整利差 · ICE BofA</span></span>
+        <span class="freq">日频</span>
+        <span class="badge" id="badge-hyoas">快照</span>
+      </div>
+      <div class="value"><span class="num" id="num-hyoas">3.72</span><span class="unit">%</span></div>
+      <div class="chg up" id="chg-hyoas">▲ 0.09（+2.48%）｜ 前值 <b>3.63%</b>（11-23）</div>
+      <div class="meta" id="meta-hyoas">历史中位数 <b>≈4.5%</b> ｜ 近5日 <b>3.47 → 3.52 → 3.76 → 3.63 → 3.72</b>（11-25/26 感恩节假期未发布）</div>
+      <div class="fresh" id="fresh-hyoas"><span class="fclk">🕐</span>数据更新：—</div>
+      <div class="statline s-ok" id="stat-hyoas">🟢 状态：偏松 — 低于历史中位数 4.5%，信用市场未冻结（静态快照预置，打开页面自动更新）</div>
+      <div class="bocnote" id="note-hyoas">🔴 当前口径：<b>构建时快照（2026-11-27 10:26 核验 · 数据日期 2026-11-24）</b>——实时链路（FRED CSV 经公开 CORS 代理转发）本次全部未成功时降级为快照并醒目标注、绝不静默套旧值；最新值点「🏛 FRED 官方序列」直链核对</div>
+      <div class="redline">⚠ <b class="rl-t">阈值：</b>&gt;<b>4.5%</b> 预警（升破历史中位数）｜ &gt;<b>6%</b> 压力（信用环境实质收紧）｜ <b>8–10%</b> 危机区（2008 峰值≈21.8%、2020 峰值≈10.9%，信用市场冻结）</div>
+      <div class="src" id="src-hyoas">构建时快照 · 数据日期 2026-11-24 · FRED BAMLH0A0HYM2（2026-11-27 10:26 实测经 cors.lol 代理拉取核验，11-25/26 值美国感恩节假期未发布）</div>
+      <div class="links">
+        <a class="chart" data-key="hyoas" href="javascript:void(0)">📈 历史（1996年起全序列）</a>
+        <a class="hot" href="https://fred.stlouisfed.org/series/BAMLH0A0HYM2" target="_blank" rel="noopener noreferrer">🏛 FRED 官方序列</a>
+        <a href="https://fred.stlouisfed.org/graph/fredgraph.csv?id=BAMLH0A0HYM2" target="_blank" rel="noopener noreferrer">⬇ FRED 原始CSV</a>
+        <a href="https://www.jin10.com" target="_blank" rel="noopener noreferrer">金十</a>
+      </div>
+    </section>
+
+    <!-- ② 回购利率 SOFR -->
+    <section class="card" id="card-sofr" style="--accent:var(--sfr)">
+      <div class="chead"><span class="dot" id="dot-sofr"></span>
+        <span class="cname">回购利率 SOFR<span class="ccode">担保隔夜融资利率 · 纽约联储</span></span>
+        <span class="freq">日频</span>
+        <span class="badge" id="badge-sofr">快照</span>
+      </div>
+      <div class="value"><span class="num" id="num-sofr">3.94</span><span class="unit">%</span></div>
+      <div class="chg up" id="chg-sofr">▲ 0.02（+0.51%）｜ 前值 <b>3.92%</b>（11-23）</div>
+      <div class="meta" id="meta-sofr">FOMC 目标区间 <b>3.75–4.00%</b> ｜ 隔夜成交 <b>3158</b> 亿美元 ｜ 近5日 <b>3.90 → 3.91 → 3.92 → 3.92 → 3.94</b>（11-25/26 感恩节假期未发布）｜ 52周区间 <b>3.50 ~ 4.51</b></div>
+      <div class="fresh" id="fresh-sofr"><span class="fclk">🕐</span>数据更新：—</div>
+      <div class="statline s-ok" id="stat-sofr">🟢 状态：平稳 — 处于 FOMC 目标区间内，无单日跳升（静态快照预置，打开页面自动更新）</div>
+      <div class="bocnote" id="note-sofr">🔴 当前口径：<b>构建时快照（2026-11-27 10:26 核验 · 数据日期 2026-11-24）</b>——实时链路（纽约联储官方 API→FRED 经代理）本次全部未成功时降级为快照并醒目标注、绝不静默套旧值；最新值点「🏛 纽约联储·SOFR」直链核对</div>
+      <div class="redline">⚠ <b class="rl-t">异常监测：</b>单日跳升 <b>&gt;200bp</b> ＝ 回购危机信号（2019/9/17 实测：2.43%→5.25%，单日 +282bp）｜ 持续高于目标区间上限 <b>4.00%</b> ＝ 货币市场趋紧</div>
+      <div class="src" id="src-sofr">构建时快照 · 数据日期 2026-11-24 · 纽约联储官方 API（2026-11-27 10:26 实测直连可达并核验，11-25/26 值美国感恩节假期未发布）</div>
+      <div class="links">
+        <a class="chart" data-key="sofr" href="javascript:void(0)">📈 历史（2018年起全序列）</a>
+        <a class="hot" href="https://www.newyorkfed.org/markets/reference-rates/sofr" target="_blank" rel="noopener noreferrer">🏛 纽约联储·SOFR</a>
+        <a href="https://fred.stlouisfed.org/series/SOFR" target="_blank" rel="noopener noreferrer">FRED·SOFR</a>
+        <a href="https://www.jin10.com" target="_blank" rel="noopener noreferrer">金十</a>
+      </div>
+    </section>
+  </main>
+
+  <!-- V2.18：原「月度数据区」7 张月频卡（CPI/核心PCE/非农+失业率/PPI/ISM PMI/社融存量增速/中国制造业PMI）已按用户指示删除——逐卡实测均无法取到最新月度值（BLS 官方 API 403、TE guest 停用、DBnomics 镜像滞后 22 个月、东财数据中心无 CORS 头），处置记录见版本说明 -->
+  <!-- ═══════════ Fed 加息/降息概率押注区（页面最下方） ═══════════ -->
+  <div class="stitle">🇺🇸 Fed 加息/降息概率押注区 <span class="sline"></span><span class="tag">12月FOMC · 押注市场参考口径 · Polymarket 国内直连不可达，实时押注请点直链跳原站</span><span class="sfresh" id="sf-fed" title="参考口径整理时间（非实时押注）">数据更新：—</span></div>
+  <section class="card" id="card-fed" style="--accent:#ff8fa3">
+    <div class="chead"><span class="dot ref"></span>
+      <span class="cname">FOMC 12月会议 · 政策利率概率<span class="ccode">Fed Decision · 押注市场口径</span></span>
+      <span class="freq">事件</span>
+      <span class="badge">参考值</span>
+    </div>
+    <div class="fedrows">
+      <div class="fedrow">
+        <span class="flab hawk">加息 25bp</span>
+        <span class="fbar"><i class="hawk" style="width:65%"></i></span>
+        <span class="fval">65%</span>
+      </div>
+      <div class="fedrow">
+        <span class="flab mid">按兵不动</span>
+        <span class="fbar"><i class="mid" style="width:33%"></i></span>
+        <span class="fval">33%</span>
+      </div>
+      <div class="fedrow">
+        <span class="flab dove">降息 25bp</span>
+        <span class="fbar"><i class="dove" style="width:2%"></i></span>
+        <span class="fval">2%</span>
+      </div>
+    </div>
+    <div class="meta">CPI <b>3.4%</b> 连续两月上行 + 核心PCE <b>2.9%</b>（目标2%）＝ 加息叙事主导 ｜ 非农 <b>+14.2万</b> 温和放缓为最大变数 ｜ 押注概率随数据发布实时波动</div>
+    <div class="redline">⚠ <b class="rl-t">红线：</b>押注加息概率升破 <b>80%</b> ＝ 美元与美债利率冲高、成长股估值承压；降息定价明显回归 ＝ 久期资产（黄金/长债）反弹窗口</div>
+    <div class="src">参考值 · 2026-09-28 依据 CPI/PCE/非农 叙事整理（非实时押注数据 · Polymarket 需科学上网，CME FedWatch 国内可达）</div>
+    <div class="fresh" id="fresh-fed"><span class="fclk">🕐</span>数据更新：—</div>
+    <div class="links">
+      <a class="hot" href="https://polymarket.com/markets" target="_blank" rel="noopener noreferrer">Polymarket·押注原站</a>
+      <a class="hot" href="https://www.cmegroup.com/markets/interest-rates/cme-fedwatch-tool.html" target="_blank" rel="noopener noreferrer">CME FedWatch 工具</a>
+      <a href="https://cn.investing.com/central-banks/fed-rate-monitor" target="_blank" rel="noopener noreferrer">英为财情·美联储利率观测器</a>
+      <a href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm" target="_blank" rel="noopener noreferrer">🏛 Fed官网·FOMC日历</a>
+    </div>
+  </section>
+  </div><!-- /pane-macro -->
+
+  <!-- ═══════════ V2.10 ⭐自选股Tab ═══════════ -->
+  <div id="pane-watch" hidden>
+    <div class="stitle" style="margin-top:16px">⭐ 自选股专区 <span class="sline"></span><span class="tag">输入6位代码 · 前缀自动识别交易所 · 腾讯主源→东财兜底 · localStorage＋书签URL双保险</span><span class="sfresh" id="sf-watch" title="自选区最近刷新时间（各卡行情时间以卡内标注为准）">数据更新：—</span></div>
+    <div class="wadd">
+      <input id="wInput" type="text" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="输入6位A股代码：600519 沪 ｜ 000001/300750 深 ｜ 688981 科创 ｜ 920002/430047 北交所">
+      <button id="wAdd" title="校验代码并拉取实时行情，成功后加入自选">＋ 添加</button>
+      <button id="wSync" title="刷新全部自选实时行情（腾讯主源→东财兜底）">⟳ 刷新</button>
+      <button id="wExport" class="wadd-io" title="导出全部自选代码（纯代码/完整地址两种载体，可备份到备忘录或搬运到其他设备）">📤 导出</button>
+      <button id="wImport" class="wadd-io" title="粘贴自选代码批量导入（换设备/清数据后恢复）">📥 导入</button>
+      <span id="wMsg"></span>
+    </div>
+    <div class="grid" id="wGrid"></div>
+    <div class="whint">前缀规则：60 沪主板 · 68 科创板 · 00 深主板 · 30 创业板 · 8/4/92 北交所（仅A股，不含B股/基金/港美股）；北交所含920新段与43/83旧号（旧号仅腾讯源支持，东财已统一换号920段）。自选持久化双保险：①本机 localStorage（键名 gxkWatch，上限50只），重开本文件自动恢复；②每次增删自选，代码列表自动同步写入页面地址（末尾 #w=代码,…）——在 Via 中把本页「添加书签」，或用「📤导出」里的「复制完整地址」存到备忘录，即使清空浏览器数据也能一键恢复；③「📤导出/📥导入」手动备份搬运。上次所在tab记忆于 gxkTab；卡片右上角「✕」删除自选。数据口径与宏观区一致：腾讯行情主源 → 东方财富兜底，逐卡独立降级，接口全失败时卡片保留最近快照显示。</div>
+  </div>
+</div>
+
+<!-- ═══════════ 历史走势弹层 ═══════════ -->
+<div class="modal" id="modal" hidden>
+  <div class="mbox">
+    <div class="mhead">
+      <span class="mtitle" id="mTitle">历史走势</span>
+      <button class="mclose" id="mClose">✕</button>
+    </div>
+    <div class="msub" id="mSub"></div>
+    <div class="rgs" id="mRange" hidden></div>
+    <div class="mchart" id="mChart"></div>
+    <div class="mfoot" id="mFoot"></div>
+  </div>
+</div>
+
+<!-- ═══════════ V2.11 自选导入/导出弹层 ═══════════ -->
+<div class="modal" id="wioModal" hidden>
+  <div class="mbox" style="max-width:560px">
+    <div class="mhead"><span class="mtitle" id="wioTitle"></span><button class="mclose" id="wioClose">✕</button></div>
+    <div id="wioBody"></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ============ 工具 ============ */
+function $(id){return document.getElementById(id)}
+function isNum(x){return typeof x==="number"&&isFinite(x)}
+function fmt(n,d){if(!isNum(n))return"—";return n.toLocaleString("zh-CN",{minimumFractionDigits:d,maximumFractionDigits:d})}
+function fmtHM(d){var p=function(x){return (x<10?"0":"")+x};return (d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes())}
+function tsToHM(sec){if(!isNum(sec)||sec<=0)return null;return fmtHM(new Date(sec*1000))}
+function pad2(x){return (x<10?"0":"")+x}
+function begStr(days){var d=new Date(Date.now()-days*86400000);return d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate())}
+
+/* 加载外部脚本（JSONP / 变量注入），超时 reject */
+function loadScript(src,charset,timeout){
+  timeout=timeout||8000;
+  return new Promise(function(resolve,reject){
+    var s=document.createElement("script");
+    if(charset)s.setAttribute("charset",charset);
+    var done=false;
+    var timer=setTimeout(function(){if(!done){done=true;reject(new Error("timeout"))}},timeout);
+    s.onload=function(){if(!done){done=true;clearTimeout(timer);resolve()}};
+    s.onerror=function(){if(!done){done=true;clearTimeout(timer);reject(new Error("network"))}};
+    s.src=src;
+    document.head.appendChild(s);
+  });
+}
+/* 东方财富 push2 实时 JSONP（带重试+镜像轮换：主站→23→82） */
+var emSeq=0;
+/* ============ V2.15 网络层硬超时与并行竞速基建（故障修复版核心） ============
+   V2.14 挂起根因：dcYield 裸 fetch 无任何超时；fetchText/60s/中行直连的超时全部依赖
+   AbortController 存在（旧 WebView/Via 内核缺失时定时器空转、abort 无从发起）；
+   整轮 Promise.all 无看门狗、无重入保护——任一请求永不 settle 即拖死整轮：
+   按钮永久转圈、状态栏永久「正在拉取」、数据冻结在上一轮成功时刻。 */
+function withTimeout(p,ms,tag){
+  /* 硬超时兜底：无论传入 promise 内部是否具备超时能力（含无 AbortController 的旧内核），
+     外层再包一层定时竞速，保证 ms 内必然落定（resolve 或 reject），根治「永不 settle」 */
+  return new Promise(function(resolve,reject){
+    var done=false;
+    var t=setTimeout(function(){
+      if(!done){done=true;reject(new Error("hard-timeout"+(tag?(":"+tag):"")+"（"+ms+"ms 强制落定）"))}
+    },ms);
+    Promise.resolve(p).then(function(v){if(!done){done=true;clearTimeout(t);resolve(v)}},
+      function(e){if(!done){done=true;clearTimeout(t);reject(e)}});
+  });
+}
+function raceOk(ps){
+  /* 首个成功者胜出、全部失败才拒绝（Promise.any 语义，兼容旧内核）——CORS 代理并行竞速用：
+   * 死代理的超时 reject 不会提前触发整链失败（Promise.race 的缺陷），只等真正拿到数据 */
+  return new Promise(function(resolve,reject){
+    var n=ps.length,fails=0;
+    if(!n){reject(new Error("race-empty"));return}
+    ps.forEach(function(p){
+      Promise.resolve(p).then(resolve,function(){if(++fails===n)reject(new Error("race-all-failed"))});
+    });
+  });
+}
+var EM_Q_HOSTS=["push2","23.push2","82.push2"];
+var EM_K_HOSTS=["push2his","23.push2his","82.push2his"];
+function emQuote(secid,hi){
+  hi=hi||0;
+  return new Promise(function(resolve,reject){
+    var cb="__emcb_"+(Date.now().toString(36))+"_"+(emSeq++);
+    var url="https://"+EM_Q_HOSTS[hi%EM_Q_HOSTS.length]+".eastmoney.com/api/qt/stock/get?cb="+cb+
+            "&secid="+encodeURIComponent(secid)+
+            "&fields=f43,f44,f45,f57,f58,f60,f86,f169,f170&invt=2&fltt=2";   /* V2.9：新增f44/f45（最高/最低，黄金Au99.99需） */
+    var timer=setTimeout(function(){cleanup();reject(new Error("timeout"))},8000);
+    function cleanup(){try{delete window[cb]}catch(e){window[cb]=undefined}}
+    window[cb]=function(res){
+      clearTimeout(timer);cleanup();
+      try{
+        var d=res&&res.data;
+        if(d&&isNum(d.f43)&&d.f43>0)resolve(d);else reject(new Error("empty"));
+      }catch(e){reject(e)}
+    };
+    loadScript(url).catch(function(err){clearTimeout(timer);cleanup();reject(err)});
+  });
+}
+function emQuoteR(secid,tries,hi){
+  tries=tries||3;
+  hi=hi||0;
+  return emQuote(secid,hi).catch(function(e){
+    if(tries<=1)throw e;
+    return new Promise(function(res){setTimeout(function(){res(emQuoteR(secid,tries-1,hi+1))},1400)});
+  });
+}
+/* ============ V2.17：碳酸锂·广期所（GFEX）主力 ============
+   东财行情已收录 GFEX lc 系列合约（searchapi 实测官方 QuoteID：主连 225.lcm）；
+   腾讯行情 nf_LC2601 实测返回 v_pv_none_match、新浪实时接口无此品种——两源如实弃用。
+   主源＝碳酸锂主连 225.lcm（随主力月自动滚动）→ 兜底＝当期主力月合约 LC_MAIN_SECID
+   （与主连同价同口径；主力切换后随构建时快照口径滚动维护）→ 末位＝构建时快照 REF。
+   字段：f43=最新价 f44/f45=最高/最低 f60=昨结算 f86=行情时间(秒) f169=涨跌 f170=涨跌幅 */
+var LC_MAIN_SECID="225.lc2701";   /* 2026-11-25 构建时主力月（与主连 225.lcm 同值核验） */
+function lcNorm(d,via){
+  var p=sj(d.f43);
+  if(!isNum(p)||p<2000||p>2000000)throw new Error("range");   /* 元/吨量级自检 */
+  return {p:p,prev:sj(d.f60),chg:sj(d.f169),pct:sj(d.f170),high:sj(d.f44),low:sj(d.f45),
+          time:tsToHM(d.f86),ts:(isNum(d.f86)&&d.f86>0)?d.f86*1000:null,via:via};
+}
+function lcQuote(){
+  return emQuoteR("225.lcm").then(function(d){return lcNorm(d,"主连")})
+    .catch(function(){return emQuoteR(LC_MAIN_SECID,2).then(function(d){return lcNorm(d,"主力月"+LC_MAIN_SECID.slice(4).toUpperCase())})});
+}
+/* ============ V2.19：沪铝·上期所（SHFE）主力 ============
+   东财行情已收录 SHFE al 系列合约（searchapi 实测官方 QuoteID：沪铝2701=113.al2701、上期所 MktNum=113；
+   futsseapi list/SHFE 实测主连代码 dm=alm·与主力月 al2701 全字段同值）；
+   腾讯行情 nf_AL/nf_AL0/nf_AL2601/nf_AL2701 实测全部返回 v_pv_none_match（同批对照 nf_CU0/nf_AU2606 亦
+   none_match——nf_ 上期所品类整体无数据）、新浪 hq 实时接口 403 拒绝——两源如实弃用。
+   主源＝沪铝主连 113.alm（随主力月自动滚动）→ 兜底＝当期主力月合约 AL_MAIN_SECID
+   （与主连同价同口径；主力切换后随构建时快照口径滚动维护）→ 末位＝构建时快照 REF。
+   字段：f43=最新价 f44/f45=最高/最低 f60=昨结算 f86=行情时间(秒) f169=涨跌 f170=涨跌幅 */
+var AL_MAIN_SECID="113.al2701";   /* 2026-12-01 构建时主力月（futsseapi 实测与主连 113.alm 全字段同值：开21115/高21305/低21000/昨结21195） */
+function alNorm(d,via){
+  var p=sj(d.f43);
+  if(!isNum(p)||p<5000||p>200000)throw new Error("range");   /* 元/吨量级自检（沪铝历史区间约9,600~25,000） */
+  return {p:p,prev:sj(d.f60),chg:sj(d.f169),pct:sj(d.f170),high:sj(d.f44),low:sj(d.f45),
+          time:tsToHM(d.f86),ts:(isNum(d.f86)&&d.f86>0)?d.f86*1000:null,via:via};
+}
+function alQuote(){
+  return emQuoteR("113.alm").then(function(d){return alNorm(d,"主连")})
+    .catch(function(){return emQuoteR(AL_MAIN_SECID,2).then(function(d){return alNorm(d,"主力月"+AL_MAIN_SECID.slice(4).toUpperCase())})});
+}
+
+/* ============ V2.23：加密货币（BTC/ETH·美元） ============
+   东财 push2「数字货币」板块如实弃用：push2/push2his/push2delay 全域在构建环境实测不可达
+   （已验证有效样本 225.lcm 同样空回，无法实测任何 QuoteID），东财 suggest/行情中心页亦查无
+   币价现货 QuoteID——不猜测、不凑数。
+   主源＝Gate.io API v4 现货24h ticker（api.gateio.ws · CORS全开 · 构建时实测）→
+   兜底＝新浪全球期货BTC日K末根（仅BTC可用·盘中滚动更新；ETH实测返回null如实弃用）→
+   末位＝构建时快照 REF。涨跌＝24小时滚动口径（加密市场7×24交易）。
+   CoinLore 聚合实测数据陈旧（BTC 59,447 vs 同刻实盘 51,044·方向相反）——如实弃用。 */
+var BTC_GATE_PAIR="BTC_USDT", ETH_LORE_ABSENT=1;
+function cryptoG(pair,lo,hi){
+  if(!window.fetch)return Promise.reject(new Error("no-fetch"));
+  return withTimeout(fetch("https://api.gateio.ws/api/v4/spot/tickers?currency_pair="+pair,{cache:"no-store",referrerPolicy:"no-referrer"}),9000,"gate")
+    .then(function(r){if(!r.ok)throw new Error("http");return r.json()})
+    .then(function(a){
+      var x=a&&a[0],p=parseFloat(x&&x.last),pct=parseFloat(x&&x.change_percentage);
+      if(!isNum(p)||p<lo||p>hi)throw new Error("range");
+      var pctN=(isFinite(pct)&&pct>-70&&pct<70)?pct:null;
+      return {p:p,pct:pctN,chg:isNum(pctN)?(p*pctN/(100+pctN)):null,
+              high:parseFloat(x.high_24h),low:parseFloat(x.low_24h),
+              ts:Date.now(),via:"Gate.io"};
+    });
+}
+function btcQuote(){
+  return cryptoG(BTC_GATE_PAIR,100,5000000)
+    .catch(function(){   /* 兜底：新浪全球期货 BTC 日K末根（盘中滚动）——仅取末根，其余丢弃 */
+      return sinaFutK("BTC").then(function(pts){
+        var lp=pts[pts.length-1];
+        if(lp.d!==todayStr())throw new Error("stale");
+        return {p:lp.v,pct:null,chg:null,high:NaN,low:NaN,ts:Date.now(),via:"新浪日K末根（降级）"};
+      });
+    });
+}
+function ethQuote(){
+  return cryptoG("ETH_USDT",10,1000000);   /* 新浪全球期货无ETH（实测null）——主源失败即落参考值 */
+}
+/* Gate.io 现货日K（分段拼接·每段≤1年防400截断·UTC日界；BTC兜底/ETH主源历史弹层用）
+   行格式 [t,成交额U,收,高,低,开,量,末标]——构建时实测（ETH 2017-12-01起 3,291根） */
+function gmDate(sec){var d=new Date(sec*1000);return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate())}
+function todayStr(){var d=new Date();return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate())}
+var K_GATE_SEGS=[[1512086400000,1546300800000],[1546300800000,1577836800000],[1577836800000,1609459200000],
+  [1609459200000,1640995200000],[1640995200000,1672531200000],[1672531200000,1704067200000],
+  [1704067200000,1735689600000],[1735689600000,1767225600000],[1767225600000,null]];   /* 末段右界动态取当前时间 */
+function gateSegK(pair,segs){
+  var chain=Promise.resolve([]);
+  segs.forEach(function(sg,i){
+    chain=chain.then(function(acc){
+      var to=(sg[1]===null)?(Math.floor(Date.now()/1000)+172800):Math.floor(sg[1]/1000);
+      var body="currency_pair="+pair+"&interval=1d&from="+Math.floor(sg[0]/1000)+"&to="+to;
+      return withTimeout(fetch("https://api.gateio.ws/api/v4/spot/candlesticks?"+body,{cache:"no-store",referrerPolicy:"no-referrer"}),12000,"gateK"+i)
+        .then(function(r){if(!r.ok)throw new Error("http");return r.json()})
+        .then(function(a){
+          (a||[]).forEach(function(b){acc.push({d:gmDate(parseFloat(b[0])),v:parseFloat(b[2])})});
+          return acc;
+        });
+    });
+  });
+  return chain.then(function(acc){
+    var pts=acc.filter(function(p){return p.d&&isFinite(p.v)&&p.v>0});
+    if(pts.length<5)throw new Error("few");
+    pts.sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:0});
+    var out=[pts[0]];
+    for(var i=1;i<pts.length;i++)if(pts[i].d!==pts[i-1].d)out.push(pts[i]);
+    return out;
+  });
+}
+/* 东方财富 push2his 历史K线 JSONP（ut 令牌必需；beg=起点，取 beg 之后至最新、最多 lmt 根） */
+function emKline(secid,beg,lmt,hi){
+  hi=hi||0;
+  return new Promise(function(resolve,reject){
+    var cb="__emkb_"+(Date.now().toString(36))+"_"+(emSeq++);
+    var url="https://"+EM_K_HOSTS[hi%EM_K_HOSTS.length]+".eastmoney.com/api/qt/stock/kline/get?cb="+cb+
+            "&ut=fa5fd1943c7b386f172d6893dbfba10b&secid="+encodeURIComponent(secid)+
+            "&fields1=f1,f2,f3&fields2=f51,f53&klt=101&fqt=0&beg="+beg+"&end=20500101&lmt="+lmt;
+    var timer=setTimeout(function(){cleanup();reject(new Error("timeout"))},9000);
+    function cleanup(){try{delete window[cb]}catch(e){window[cb]=undefined}}
+    window[cb]=function(res){
+      clearTimeout(timer);cleanup();
+      try{
+        var kl=res&&res.data&&res.data.klines;
+        if(!kl||!kl.length){reject(new Error("empty"));return}
+        var pts=kl.map(function(row){
+          var f=row.split(",");
+          return {d:f[0],v:parseFloat(f[1])};
+        }).filter(function(p){return isFinite(p.v)});
+        if(pts.length<3){reject(new Error("few"));return}
+        resolve(pts);
+      }catch(e){reject(e)}
+    };
+    loadScript(url).catch(function(err){clearTimeout(timer);cleanup();reject(err)});
+  });
+}
+function emKlineR(secid,beg,lmt,tries,hi){
+  tries=tries||2;
+  hi=hi||0;
+  return emKline(secid,beg,lmt,hi).catch(function(e){
+    if(tries<=1)throw e;
+    return new Promise(function(res){setTimeout(function(){res(emKlineR(secid,beg,lmt,tries-1,hi+1))},1500)});
+  });
+}
+/* V2.6：东方财富数据中心·中美国债收益率（CORS开放、国内直连可达，日收盘口径）
+   字段映射经实测校准：EMG00001306=美2Y，EMG00001310=美10Y，EMG01339436=10Y-2Y利差（互验） */
+function dcYield(field){
+  var url="https://datacenter.eastmoney.com/api/data/v1/get?reportName=RPTA_WEB_TREASURYYIELD&columns=SOLAR_DATE,"+field+
+          "&pageSize=4&pageNumber=1&sortColumns=SOLAR_DATE&sortTypes=-1";
+  /* V2.15 根因修复：此处原为裸 fetch（无超时/无 abort/无兜底）——用户网络上一旦连接建立但
+     服务端不响应即永不 settle，直接拖死整轮 Promise.all（按钮永久转圈的元凶）。
+     现补齐：AbortController 10s（存在时真正取消连接）＋ withTimeout 10.5s 硬超时竞速双保险
+     （AbortController 不可用的旧内核也有兜底），保证必然限时落定 */
+  var ctl=null;
+  try{ctl=new AbortController()}catch(e){}
+  var timer=ctl?setTimeout(function(){try{ctl.abort()}catch(e){}},10000):null;
+  var opt={cache:"no-store",referrerPolicy:"no-referrer"};
+  if(ctl){try{opt.signal=ctl.signal}catch(e){}}
+  var p=fetch(url,opt).then(function(r){if(!r.ok)throw new Error("http-"+r.status);return r.text()});
+  return withTimeout(p,10500,"dcYield").then(function(t){
+    if(timer)clearTimeout(timer);
+    var j=JSON.parse(t);
+    if(!j||!j.result||!j.result.data||j.result.data.length<2)throw new Error("dc-shape");
+    var d0=j.result.data[0],d1=j.result.data[1];
+    var v=parseFloat(d0[field]),pv=parseFloat(d1[field]);
+    if(!isFinite(v)||!isFinite(pv))throw new Error("dc-field");
+    return {f43:v,f60:pv,f169:v-pv,f170:(v/pv-1)*100,f86:null,
+            dcDate:(d0.SOLAR_DATE||"").slice(0,10),dcPrev:(d1.SOLAR_DATE||"").slice(0,10)};
+  });
+}
+function emYield(secid,field){
+  return emQuoteR(secid).catch(function(){return dcYield(field)});
+}
+/* ============ 卡片状态渲染 ============ */
+var BADGE={live:"实时",ref:"参考值",stale:"源延迟⚠",snap:"快照"};
+/* ============ V2.6 数据时效标注 ============ */
+var FRESH={};   /* key → 当前展示数值的真实数据时间戳（ms） */
+/* 参考值时间戳（2026-11-23 构建时多源实测快照；拉取失败时兜底显示其时效） */
+var REF_MS={
+  gold:pStamp("2026-11-23 10:12:19"), y10:pStamp("2026-11-20"), y2:pStamp("2026-11-20"),
+  dxy:pStamp("2026-11-23 10:08:24"), oil:pStamp("2026-11-23 10:07:12"), cu:pStamp("2026-11-23 10:08:04"),
+  li:pStamp("2026-11-25 11:13:56"),   /* V2.17：碳酸锂·广期所主力快照（东财期货站 list/GFEX 取价·新浪日K昨结交叉核验） */
+  al:pStamp("2026-12-01 15:00:00"),   /* V2.19：沪铝·上期所主力快照（东财期货站 futsseapi 取价·新浪 AL0 5分钟线 15:00 收盘/日K昨结同刻交叉核验） */
+  hyg:pStamp("2026-11-20 16:00"), move:pStamp("2026-11-20 16:00"),
+  hs300:pStamp("2026-11-23 10:08:57"), nasdaq:pStamp("2026-11-20 17:15"),
+  usdjpy:pStamp("2026-11-23 10:08:26"), usdcny:pStamp("2026-11-23 10:08:25"),
+  audcny:pStamp("2026-11-23 10:08:26"), nzdcny:pStamp("2026-11-23 10:08:24"), caj:pStamp("2026-11-23 10:08:58"),
+  hyoas:pStamp("2026-11-24"), sofr:pStamp("2026-11-24"),   /* V2.14：流动性双卡快照数据日期（V2.18 已实测刷新至 11-24） */
+  btc:pStamp("2026-12-04 17:02:40"),   /* V2.23：比特币·Gate.io BTC/USDT 24h快照（构建时实测 51,044.3 / -8.72%） */
+  eth:pStamp("2026-12-04 17:02:40")    /* V2.23：以太坊·Gate.io ETH/USDT 24h快照（构建时实测 1,549.4 / -1.26%） */
+};
+/* ============ V2.20：52周区间（构建时快照 ＋ 运行时日K自动刷新） ============
+   口径：日K收盘价 · 近250个交易日（≈52周）高低区间；
+   构建时快照（2026-12-01 多源实测核验，来源逐项标注）：外汇/商品/A股/美股各用日K链路，
+   美债用东财数据中心日频 250 条，SOFR 用纽约联储官方 API 近365天，
+   gold 用上期所沪金主连 AU0 日K（期货口径·与 SGE 现货存在基差，弹层成功后自动切回 SGE 现货口径）；
+   nasdaq 维持腾讯 52周字段快照（盘中高低口径@11-20）；caj/hyoas 构建时源不可达（搜狐个股接口无此代码、
+   cors.lol 代理持续 429 限流）——如实缺省不凑数，运行时打开对应「📈 历史」弹层、日K成功后由 w52Update
+   自动按最新日K补算刷新（弹层不可达时保持缺省，绝不显示旧凑数值）。 */
+var W52_ASOF="2026-12-04";
+var WEEK52={
+  hs300:[3898.24,5059.66,"搜狐hisHq沪深300日K（近1年收盘价）"],
+  nasdaq:[20690.25,27722.75,"腾讯52周字段快照@11-20（盘中高低口径）"],
+  usdjpy:[152.19,163.85,"新浪外汇USDJPY日K近250交易日收盘"],
+  usdcny:[6.6482,7.0646,"新浪外汇USDCNY（在岸即期）日K近250交易日收盘"],
+  audcny:[4.4014,4.9310,"新浪外汇AUDCNY日K近250交易日收盘"],
+  nzdcny:[3.6127,4.2230,"新浪外汇NZDCNH日K近250交易日收盘"],
+  gold:[757.40,1249.12,"新浪上期所沪金主连AU0日K（期货口径·与SGE现货有基差）"],
+  y10:[3.97,5.31,"东财数据中心美债10Y日频250条收盘"],
+  dxy:[95.7581,104.4323,"新浪外汇美元指数DINIW日K近250交易日收盘"],
+  oil:[58.82,113.86,"新浪全球期货布伦特OIL日K近250交易日收盘"],
+  cu:[530.20,690.45,"新浪全球期货COMEX铜HG日K近250交易日收盘"],
+  al:[20600,25640,"新浪上期所沪铝主连AL0日K近250交易日收盘"],
+  li:[81520,205260,"新浪广期所碳酸锂主连LC0日K近250交易日收盘"],
+  y2:[3.38,4.92,"东财数据中心美债2Y日频250条收盘"],
+  hyg:[76.33,81.18,"新浪美股HYG日K近250交易日收盘"],
+  move:[77.11,90.82,"新浪美股TLT日K近250交易日收盘"],
+  sofr:[3.50,4.51,"纽约联储官方API近365天（日频收盘）"],
+  btc:[50605,97800,"新浪全球期货BTC日K近250交易日收盘（2017-12-18起全量）"],
+  eth:[1551.79,2776.23,"Gate.io ETH/USDT日K近250交易日收盘（2017-12起分段全量）"]
+};
+/* 52周区间裸段（WEEK52[key] 缺失/异常时返回空串——绝不凑数显示） */
+function w52s(key,dec){
+  var w=WEEK52[key];
+  if(!w||!isNum(w[0])||!isNum(w[1])||w[1]<=w[0])return "";
+  return "52周区间 <b>"+fmt(w[0],dec)+" ~ "+fmt(w[1],dec)+"</b>";
+}
+/* meta 多段拼接：非空段以「 ｜ 」相连，全空返回 fallback（未传则空串） */
+function joinMeta(){
+  var a=[].slice.call(arguments).filter(function(s){return s&&String(s).length});
+  return a.length?a.join(" ｜ "):"";
+}
+/* 运行时52周刷新：历史弹层日K成功后按「近250根收盘价」补算 WEEK52[key] 并重渲染各卡 meta（幂等）。
+   仅当整轮拉取已落定（faDone）时才重放 renderRoundData——避免半轮数据中途渲染；异常全吞不阻断弹层 */
+function w52Update(key,pts){
+  try{
+    if(!pts||pts.length<30)return;
+    var tail=pts.slice(-250),vs=[],i;
+    for(i=0;i<tail.length;i++){if(isFinite(tail[i].v)&&tail[i].v>0)vs.push(tail[i].v)}
+    if(vs.length<30)return;
+    var lo=Math.min.apply(null,vs),hi=Math.max.apply(null,vs);
+    if(!isFinite(lo)||!isFinite(hi)||hi<=lo)return;
+    WEEK52[key]=[lo,hi,"运行时日K刷新·近250交易日收盘（最新 "+tail[tail.length-1].d+"）"];
+    if(faDone===true&&faPart)try{renderRoundData(faPart)}catch(e){}
+  }catch(e){}
+}
+var FRESH_KEYS=["hs300","nasdaq","usdjpy","usdcny","audcny","nzdcny","caj",
+  "gold","y10","dxy","oil","cu","li","al","btc","eth","y2","hyg","move","hyoas","sofr",
+  "fed"];   /* V2.18：月频卡已按用户指示删除仅保留 fed；V2.19：+al 沪铝；V2.23：+btc/eth 加密货币 */
+function pStamp(s){var t=new Date(String(s).replace(" ","T"));return isNaN(t.getTime())?null:t.getTime()}
+/* 「MM-DD HH:MM」行情时间 → 时间戳（无年份，跨年自动回溯1年） */
+function txStamp(t){
+  var m=/^(\d{1,2})-(\d{2})\s+(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(t||"");
+  if(!m)return null;
+  var now=new Date(),d=new Date(now.getFullYear(),+m[1]-1,+m[2],+m[3],+m[4],m[5]?+m[5]:0);
+  if(d.getTime()-now.getTime()>86400000)d.setFullYear(d.getFullYear()-1);
+  return d.getTime();
+}
+/* 月度/季度标签（"2026-08" / "2026Q2"）→ 数据点时间戳（取月/季末） */
+function periodStamp(s){
+  var m=/^(\d{4})-(\d{2})$/.exec(s);
+  if(m)return new Date(+m[1],+m[2],0,12).getTime();
+  var q=/^(\d{4})Q([1-4])$/.exec(s);
+  if(q)return new Date(+q[1],+q[2]*3,0,12).getTime();
+  return pStamp(s);
+}
+/* 相对时效文案：秒/分钟/小时/天/月前 */
+function relAge(ms){
+  if(!isNum(ms)||ms<=0)return null;
+  var s=Math.max(0,Math.floor((Date.now()-ms)/1000));
+  if(s<3)return "刚刚";
+  if(s<60)return s+"秒前";
+  var mi=Math.floor(s/60);
+  if(mi<60)return mi+"分钟前";
+  var h=Math.floor(mi/60);
+  if(h<24)return h+"小时前";
+  var d=Math.floor(h/24);
+  if(d<45)return d+"天前";
+  return Math.max(1,Math.round(d/30.44))+"个月前";
+}
+function absHM(ms){
+  var d=new Date(ms);
+  return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate())+" "+pad2(d.getHours())+":"+pad2(d.getMinutes());
+}
+function freshCls(ms){
+  var h=(Date.now()-ms)/36e5;
+  return h<=24?"":(h<=31*24?" old":" older");
+}
+var SEC_CARDS={
+  core:["hs300","nasdaq","usdjpy","usdcny","audcny","nzdcny","caj"],
+  rt:["gold","y10","dxy","oil","cu","li","al","btc","eth","y2","hyg","move"],   /* V2.19：+al 沪铝；V2.23：+btc/eth 加密货币 */
+  liq:["hyoas","sofr"],
+  fed:["fed"]
+};
+/* 重算各卡与各专区时效（仅改显示，不重新拉数；每秒滚动调用） */
+function renderFresh(){
+  var i,key,el,ms,age;
+  for(i=0;i<FRESH_KEYS.length;i++){
+    key=FRESH_KEYS[i];el=$("fresh-"+key);
+    if(!el)continue;
+    ms=FRESH[key];age=relAge(ms);
+    if(age===null){el.innerHTML='<span class="fclk">🕐</span>数据更新：—';el.className="fresh old";el.title="";continue}
+    el.innerHTML='<span class="fclk">🕐</span>数据更新：<b>'+age+'</b>';
+    el.className="fresh"+freshCls(ms);
+    el.title="数据时间："+absHM(ms);
+  }
+  var secMap={"sf-core":"core","sf-rt":"rt","sf-liq":"liq","sf-fed":"fed"};   /* V2.18：sf-mon 已随月频卡删除 */
+  for(var sid in secMap){
+    el=$(sid);if(!el)continue;
+    var best=null,arr=SEC_CARDS[secMap[sid]];
+    for(var j=0;j<arr.length;j++){ms=FRESH[arr[j]];if(isNum(ms)&&(best===null||ms>best))best=ms}
+    age=relAge(best);
+    if(age===null){el.textContent="数据更新：—";el.className="sfresh old";continue}
+    el.textContent="数据更新："+age;
+    el.className="sfresh"+freshCls(best);
+    el.title="本专区最新数据时间："+absHM(best);
+  }
+}
+function setCard(key,st){
+  var dot=$("dot-"+key),badge=$("badge-"+key);
+  dot.className="dot "+st.status;
+  badge.className="badge"+(st.status==="live"?" live":st.status==="stale"?" stale":st.status==="snap"?" snap":"");
+  badge.textContent=BADGE[st.status]||"参考值";
+  $("src-"+key).textContent=st.src;
+  /* V2.6：成功→记行情时间戳；失败→首次前记参考值时间戳 */
+  if(isNum(st.ts))FRESH[key]=st.ts;
+  else if(!isNum(FRESH[key]))FRESH[key]=REF_MS[key]||null;
+}
+function setChg(key,change,pct,dir,dec){
+  var el=$("chg-"+key);
+  el.className="chg "+(dir||"flat");
+  if(!isNum(change)&&!isNum(pct)){el.textContent="—";return}
+  dec=(dec===undefined)?2:dec;
+  var sign=(change>0||pct>0)?"▲":(change<0||pct<0)?"▼":"";
+  var a=isNum(change)? (sign?sign+" ":"")+fmt(Math.abs(change),dec):"";
+  var b=isNum(pct)? "（"+(pct>0?"+":"")+fmt(pct,2)+"%）":"";
+  el.textContent=(a&&b? a+" "+b : (a||b||"持平"));
+}
+
+/* ============ 数据源1：腾讯行情（script注入，GBK） ============ */
+function txParse(){
+  var out={};
+  function raw(name){var v=window[name];return (typeof v==="string")?v:null}
+  /* 外盘期货/商品：逗号分隔 [0]价 [1]涨跌幅 [4]高 [5]低 [6]时间 [7]昨结 [12]日期 [13]名称 */
+  function hf(str){
+    var f=str.split(",");var p=parseFloat(f[0]);
+    if(!isFinite(p))return null;
+    var prev=parseFloat(f[7]),pct=parseFloat(f[1]);
+    return {p:p,prev:isFinite(prev)?prev:null,pct:isFinite(pct)?pct:null,
+            high:parseFloat(f[4]),low:parseFloat(f[5]),
+            time:(f[12]&&f[6])?(f[12].slice(5)+" "+f[6]):null,
+            extra:f[13]};
+  }
+  /* 外汇/美元指数：~分隔 [3]价 [5]时间 [8]高 [9]低 [12]涨跌 [13]涨跌幅 [19][20]52周 */
+  function wh(str){
+    var f=str.split("~");var p=parseFloat(f[3]);
+    if(!isFinite(p))return null;
+    var t=f[5]||"";
+    var time=(t.length>=12)?t.slice(4,6)+"-"+t.slice(6,8)+" "+t.slice(8,10)+":"+t.slice(10,12):null;
+    return {p:p,chg:parseFloat(f[12]),pct:parseFloat(f[13]),
+            high:parseFloat(f[8]),low:parseFloat(f[9]),time:time,
+            yH:parseFloat(f[19]),yL:parseFloat(f[20])};
+  }
+  /* 美股ETF：~分隔 [3]价 [4]昨收 [30]时间 [31]涨跌 [32]涨跌幅 [33]高 [34]低 [48]52周高 [49]52周低 */
+  function usEtf(str){
+    var f=str.split("~");var p=parseFloat(f[3]),prev=parseFloat(f[4]);
+    if(!isFinite(p))return null;
+    var m=str.match(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/);
+    var time=m?m[0].slice(5,16):null;
+    var chg=parseFloat(f[31]),pct=parseFloat(f[32]);
+    if(!isFinite(chg)&&isNum(prev))chg=p-prev;
+    if(!isFinite(pct)&&isNum(prev)&&prev!==0)pct=chg/prev*100;
+    var h=parseFloat(f[33]),l=parseFloat(f[34]),yH=parseFloat(f[48]),yL=parseFloat(f[49]);
+    var stale=false;
+    if(m){var t=new Date(m[0].replace(" ","T")+":00");stale=(Date.now()-t.getTime())>6*24*3600*1000}
+    return {p:p,prev:isNum(prev)?prev:null,chg:isFinite(chg)?chg:null,pct:isFinite(pct)?pct:null,
+            high:isFinite(h)?h:null,low:isFinite(l)?l:null,
+            yH:isFinite(yH)?yH:null,yL:isFinite(yL)?yL:null,time:time,stale:stale};
+  }
+  /* A股指数（沪深300）：~分隔 [3]价 [4]昨收 [30]时间YYYYMMDDHHMMSS [31]涨跌 [32]涨跌幅 [33]高 [34]低 [37]成交额(万元) */
+  function aIdx(str){
+    var f=str.split("~");var p=parseFloat(f[3]);
+    if(!isFinite(p))return null;
+    var t=f[30]||"";
+    var time=(t.length>=12)?t.slice(4,6)+"-"+t.slice(6,8)+" "+t.slice(8,10)+":"+t.slice(10,12):null;
+    var chg=parseFloat(f[31]),pct=parseFloat(f[32]);
+    var h=parseFloat(f[33]),l=parseFloat(f[34]),amt=parseFloat(f[37]);
+    var prev=parseFloat(f[4]);
+    if(!isFinite(chg)&&isNum(prev))chg=p-prev;
+    if(!isFinite(pct)&&isNum(prev)&&prev!==0)pct=chg/prev*100;
+    return {p:p,prev:isNum(prev)?prev:null,chg:isFinite(chg)?chg:null,pct:isFinite(pct)?pct:null,
+            high:isFinite(h)?h:null,low:isFinite(l)?l:null,amt:isFinite(amt)?amt:null,time:time};
+  }
+  /* V2.9：黄金改国内口径（上金所Au99.99·元/克，走东财SGE/60s链路），COMEX GC 不再拉取 */
+  var x=raw("v_hf_XAU");if(x)out.xau=hf(x);
+  var d=raw("v_whUSDX");if(d)out.dxy=wh(d);
+  var o=raw("v_hf_OIL");if(o)out.oil=hf(o);
+  var c=raw("v_hf_CL");if(c)out.cl=hf(c);
+  var cc=raw("v_hf_HG");if(cc)out.cu=hf(cc);
+  var cd=raw("v_hf_CAD");if(cd)out.cad=hf(cd);
+  var hy=raw("v_usHYG");if(hy)out.hyg=usEtf(hy);
+  var tl=raw("v_usTLT");if(tl)out.tlt=usEtf(tl);
+  var hs=raw("v_sh000300");if(hs)out.hs300=aIdx(hs);
+  var nx=raw("v_usIXIC");if(nx)out.nasdaq=usEtf(nx);
+  var jp=raw("v_whUSDJPY");if(jp)out.usdjpy=wh(jp);   /* 美元兑日元：外汇wh口径（~分隔） */
+  var uc=raw("v_whUSDCNY");if(uc)out.usdcny=wh(uc);   /* 美元兑在岸人民币即期：V2.7 起仅作中行牌价卡的辅助对比参考（口径不同） */
+  var au=raw("v_whAUDCNY");if(au)out.audcny=wh(au);   /* 澳元兑人民币：外汇wh口径（~分隔） */
+  var nz=raw("v_whNZDCNY");if(nz)out.nzdcny=wh(nz);   /* 新元兑人民币：外汇wh口径（~分隔） */
+  var ca=raw("v_sh601021");if(ca)out.caj=aIdx(ca);    /* 春秋航空：A股个股，字段布局与aIdx同构 */
+  return out;
+}
+
+/* ============ 美元兑人民币（V2.12 修复版：四级实时链路） ============
+   V2.7~V2.11 缺陷复盘：主源「浏览器直连中行官网」受 CORS 拦截（中行响应无 Access-Control-Allow-Origin，
+   本地双击打开的页面直连必败）→ 每次都降级到「构建时内置快照」，且 V2.11 构建时未刷新快照（停在 2026-11-02
+   的 667.28），导致卡面数值连续多日冻结。
+   V2.12 链路（口径逐级醒目标注、绝不静默套旧值）：
+     ① 中行官网直连（保留：仅 CORS-free 环境（如本地起服务器反代）可达，常规浏览器必被拦）
+     ② 腾讯在岸即期 whUSDCNY 实时 —— 常规主显（与页面同批 script 请求，零额外开销）
+     ③ 东方财富 133.USDCNH 离岸CNH 实时兜底
+     ④ 构建时中行快照（末位兜底，仅全部实时源失效时显示）
+   快照构建时核验：2026-11-10 13:23 经中行官网 boc.cn/sourcedb/whpj 实测（报价单位：100美元兑人民币） */
+var BOC_SNAPSHOT={pub:"2026-11-23 10:03:30",spotBuy:666.61,cashBuy:666.61,spotSell:669.42,cashSell:669.42,conv:671.2};
+var bocLive=null;   /* 浏览器直连成功时的中行实时牌价（预期常为 null：中行官网无跨域授权） */
+/* 浏览器直连中行官网拉取最新牌价。⚠ 中行官网响应未携带 Access-Control-Allow-Origin（跨域授权），
+   浏览器端直连大概率被 CORS 拦截；失败时不回退旧的市场即期口径，而是降级为「内置快照」并在卡面醒目标注 */
+function bocFetch(){
+  if(!window.fetch||!window.DOMParser)return Promise.reject(new Error("no-fetch"));
+  var ctl=null;
+  try{ctl=new AbortController()}catch(e){}
+  var timer=ctl?setTimeout(function(){try{if(ctl)ctl.abort()}catch(e){}},7000):null;
+  var opt={cache:"no-store",referrerPolicy:"no-referrer"};
+  if(ctl){try{opt.signal=ctl.signal}catch(e){}}
+  var p=fetch("https://www.boc.cn/sourcedb/whpj/index.html?_="+Date.now(),opt)
+    .then(function(r){if(timer)clearTimeout(timer);if(!r.ok)throw new Error("http-"+r.status);return r.text()})
+    .then(function(html){
+      var doc=new DOMParser().parseFromString(html,"text/html");
+      var trs=doc.querySelectorAll("table tr"),q=null,i,tds;
+      for(i=0;i<trs.length;i++){
+        tds=trs[i].cells;
+        if(tds.length>=8&&tds[0].textContent.trim()==="美元"){
+          q={spotBuy:parseFloat(tds[1].textContent),cashBuy:parseFloat(tds[2].textContent),
+             spotSell:parseFloat(tds[3].textContent),cashSell:parseFloat(tds[4].textContent),
+             conv:parseFloat(tds[5].textContent),
+             pub:(tds[6].textContent||"").trim().replace(/\//g,"-")};
+          break;
+        }
+      }
+      if(!q||!isNum(q.spotSell)||q.spotSell<=0)throw new Error("boc-shape");
+      return q;
+    });
+  /* V2.15 ①：外层 withTimeout 7.8s 硬超时兜底——无 AbortController 的旧内核（定时器空转、abort 无从发起）
+     时同样必然限时落定，不再有「中行直连挂起拖死整轮」的路径 */
+  return withTimeout(p,7800,"bocFetch");
+}
+/* 卡面口径标注条：trying（尝试中）/ live（中行直连成功）/ spot（腾讯在岸即期·常规主显）/ cnh（东财离岸兜底）/ snap（快照末位） */
+function bocNoteRender(mode){
+  var el=$("bocnote-usdcny");
+  if(!el)return;   /* V2.16：防御守卫——口径标注条缺失时静默返回，绝不因注解异常拖死拉取主流程 */
+  if(mode==="trying"){
+    el.className="bocnote";
+    el.innerHTML="⏳ 正在拉取美元兑人民币四级链路：① 浏览器直连中行官网牌价（中行无跨域授权，常规环境必被拦）→ ② 腾讯在岸即期实时（常规主显）→ ③ 东财离岸CNH → ④ 构建时中行快照（末位兜底）；当前口径稍候自动亮明，绝不静默套用旧值";
+  }else if(mode==="live"){
+    el.className="bocnote live";
+    el.innerHTML="✅ 当前口径：<b>中行卖出牌价 · 实时</b>（100美元单位·含点差）——浏览器直连中行官网成功（少见：需 CORS-free 环境），牌价发布时间见上方时效标注";
+  }else if(mode==="spot"){
+    el.className="bocnote live";
+    el.innerHTML="🟢 当前口径：<b>在岸即期 USD/CNY · 实时</b>（1美元单位）——中行官网未开放跨域授权、浏览器直连不可达（V2.11 及之前在此静默降级为构建时快照，导致数值多日冻结，V2.12 已修复）；现主值走腾讯在岸即期实时，页面停留期间每 5 分钟自动刷新；中行卖出牌价以快照保留在下行 meta，最新牌价点「🏛 中行牌价官网」";
+  }else if(mode==="cnh"){
+    el.className="bocnote";
+    el.innerHTML="🟡 当前口径：<b>离岸人民币 USD/CNH · 实时</b>（1美元单位·东财源）——腾讯在岸即期与中行直连本次均未成功，暂以离岸价实时显示（离岸与在岸通常偏离 ±0.2% 以内），下次刷新自动切回在岸口径；中行卖出牌价见 meta 快照与官网直链";
+  }else{
+    el.className="bocnote";
+    el.innerHTML="🔴 当前口径：<b>中行卖出牌价 · 内置快照（"+BOC_SNAPSHOT.pub+" 构建时核验）</b>——本次全部实时源（中行直连／腾讯在岸／东财离岸）均未成功，已降级为构建时快照；网络恢复后点「立即刷新」，最新牌价点「🏛 中行牌价官网」";
+  }
+}
+/* 渲染美元兑人民币卡（中行牌价口径·①或④）：主值＝现汇卖出价（100美元单位）；现钞卖出价不同时在卡内注明
+   V2.12：日内对比基准由「今晨首挂」（随构建日过期、误导）改为「构建时核验快照」，表述如实 */
+function renderUsdCnyBoc(q,live,spot){
+  var sell=q.spotSell;
+  $("unit-usdcny").textContent="人民币/100美元";
+  $("num-usdcny").textContent=fmt(sell,2);
+  var base=BOC_SNAPSHOT.spotSell;
+  var chg=sell-base,pct=chg/base*100;
+  var dir=chg>0?"up":chg<0?"down":"flat";
+  var cEl=$("chg-usdcny");
+  cEl.className="chg "+dir;
+  cEl.innerHTML=(chg===0?"较构建核验值持平":((chg>0?"▲ ":"▼ ")+fmt(Math.abs(chg),2)+"（"+(pct>0?"+":"")+fmt(pct,2)+"%）"))+" ｜ 较构建核验值 "+fmt(base,2)+"（11-10 13:20）";
+  var cashTxt=(q.cashSell===sell)?"（与现汇一致）":("（≠现汇，差"+fmt(Math.abs(q.cashSell-sell),2)+"）");
+  var m="现钞卖出 <b>"+fmt(q.cashSell,2)+"</b>"+cashTxt+" ｜ 现汇买入 <b>"+fmt(q.spotBuy,2)+"</b> ｜ 中行折算价 <b>"+fmt(q.conv,2)+"</b> ｜ 1美元＝<b>"+fmt(sell/100,4)+"</b>元";
+  if(isNum(spot)&&spot>0){
+    m+=" ｜ 在岸即期 <b>"+fmt(spot,4)+"</b>（辅助参考）· 牌价溢价 <b>"+((sell/100)>=spot?"+":"")+fmt((sell/100/spot-1)*100,2)+"%</b>";
+  }
+  $("meta-usdcny").innerHTML=m;
+  if(live){
+    setCard("usdcny",{status:"live",src:"中行牌价实时 · "+q.pub+" 发布 · boc.cn/sourcedb/whpj",ts:pStamp(q.pub)});
+  }else{
+    setCard("usdcny",{status:"snap",src:"牌价快照 · "+q.pub+"（构建时核验）· boc.cn/sourcedb/whpj",ts:pStamp(q.pub)});
+  }
+}
+/* V2.12 新增：渲染美元兑人民币卡（即期实时口径·②腾讯在岸或③东财离岸）：主值＝1美元兑人民币（4位小数） */
+function renderUsdCnySpot(q,src){
+  var p,chg,pct,hi,lo,time,ts,srcName,isTx=(src==="tx");
+  if(isTx){
+    p=q.p;chg=q.chg;pct=q.pct;hi=q.high;lo=q.low;time=q.time;ts=txStamp(q.time);srcName="腾讯行情 · 在岸即期 USD/CNY";
+  }else{
+    p=sj(q.f43);chg=sj(q.f169);pct=sj(q.f170);hi=sj(q.f44);lo=sj(q.f45);
+    time=tsToHM(q.f86);ts=(isNum(q.f86)&&q.f86>0)?q.f86*1000:null;srcName="东方财富 · 离岸CNH USD/CNH";
+  }
+  $("unit-usdcny").textContent="人民币";
+  $("num-usdcny").textContent=fmt(p,4);
+  setChg("usdcny",chg,pct,(chg>0||pct>0)?"up":(chg<0||pct<0)?"down":"flat",4);
+  var m="";
+  if(isNum(lo)&&isNum(hi)&&hi>=lo&&lo>0)m+="日内 <b>"+fmt(lo,4)+" ~ "+fmt(hi,4)+"</b> ｜ ";
+  /* V2.20：52周区间——腾讯字段优先（盘中高低口径），字段未返回时用构建时在岸即期日K快照兜底 */
+  var uc52=(isTx&&isNum(q.yL)&&isNum(q.yH)&&q.yL>0)?("52周区间 <b>"+fmt(q.yL,4)+" ~ "+fmt(q.yH,4)+"</b>"):w52s("usdcny",4);
+  if(uc52)m+=uc52+" ｜ ";
+  m+="中行卖出牌价(快照) <b>"+fmt(BOC_SNAPSHOT.spotSell,2)+"</b>/100美元＝<b>"+fmt(BOC_SNAPSHOT.spotSell/100,4)+"</b>元（"+BOC_SNAPSHOT.pub.slice(5,16)+" 核验）";
+  if(isNum(p)&&p>0&&isNum(BOC_SNAPSHOT.spotSell)){
+    m+=" ｜ 牌价较即期溢价 <b>"+((BOC_SNAPSHOT.spotSell/100)>=p?"+":"")+fmt((BOC_SNAPSHOT.spotSell/100/p-1)*100,2)+"%</b>";
+  }
+  $("meta-usdcny").innerHTML=m;
+  setCard("usdcny",{status:"live",src:"实时 · "+(time||fmtHM(new Date()))+" · "+srcName,ts:ts});
+}
+
+/* ============ V2.9 黄金国内口径（上金所Au99.99 · 元/克） ============ */
+/* 构建时快照（2026-11-23 10:12 多源核验，V2.15 刷新）：Au99.99 775.67 元/克@10:12:19（日内 755.01~783.00 含夜盘）；
+   东财SGE行情 118.AU9999 与东财期货现货接口 futsseapi（qt.j=775.67、昨结算764.55）同刻互证一致；
+   上金所官网行情页可达可人工核验；Au(T+D) 772.22（昨结 767.23）；伦敦金现 3,591.31 美元/盎司（腾讯 hf_XAU @10:07）。
+   60s聚合接口（60s.viki.moe）本次构建网络不可达，保留为运行时兜底链路。实测腾讯行情无上金所/上期所金价代码（nf_AU0/nf_aum/nf_AU2606 均无匹配），
+   故国内口径主源为东财SGE直连，60s聚合兜底。 */
+var GOLD_SNAP={p:775.67,prev:764.55,autd:772.22,xau:3591.31};
+/* 60s聚合金价（https://60s.viki.moe · CORS全开 · 上金所口径 元/克；fetch不可用时自动跳过，不影响主链路）
+   Au9999 取 sell_price（与东财SGE f43 同口径，两源同刻实测完全一致），异常时回退 today_price */
+function g60Fetch(){
+  if(!window.fetch)return Promise.reject(new Error("no-fetch"));
+  var ctl=null;
+  try{ctl=new AbortController()}catch(e){}
+  var timer=ctl?setTimeout(function(){try{if(ctl)ctl.abort()}catch(e){}},8000):null;
+  function done(){if(timer)clearTimeout(timer)}
+  var opt={cache:"no-store",referrerPolicy:"no-referrer"};
+  if(ctl)try{opt.signal=ctl.signal}catch(e){}
+  var p=fetch("https://60s.viki.moe/v2/gold-price?_="+Date.now(),opt)
+    .then(function(r){done();if(!r.ok)throw new Error("http");return r.json()})
+    .then(function(j){
+      var ms=(j&&j.data&&j.data.metals)||[],m=null,td=null;
+      ms.forEach(function(x){
+        if(/9999/.test(String(x.name||""))&&!m)m=x;
+        if(/T\+D/i.test(String(x.name||"")))td=x;
+      });
+      if(!m)throw new Error("shape");
+      function pick(x){var v=parseFloat(x.sell_price);if(!isFinite(v)||v<=0)v=parseFloat(x.today_price);return v}
+      var p=pick(m);
+      if(!isFinite(p)||p<=0)throw new Error("shape");
+      return {p:p,high:parseFloat(m.high_price),low:parseFloat(m.low_price),
+              autd:(td?pick(td):NaN),upd:m.updated};
+    })
+    .catch(function(e){done();throw e});
+  /* V2.15 ①：外层 withTimeout 8.8s 硬超时兜底——无 AbortController 的旧内核同样必然限时落定 */
+  return withTimeout(p,8800,"g60Fetch");
+}
+
+/* ============ V2.14 流动性监测：信用利差 HY OAS + 回购利率 SOFR ============
+   快照兜底机制与既有 15 卡一致：实时链路成功→live 徽标；全部失败→构建时快照（ref），
+   卡面「口径标注条」醒目显示当前生效层级，绝不静默套旧值。
+   数据链路（实测口径）：
+   · SOFR：纽约联储官方 API（markets.newyorkfed.org，响应携带 Access-Control-Allow-Origin:*，
+     浏览器可直连）→ FRED SOFR CSV 经公开 CORS 代理转发 → 构建时快照；
+   · HY OAS：FRED 官方序列 BAMLH0A0HYM2（ICE BofA 编制）——FRED 响应不携带跨域授权头
+     （与中行官网同类，浏览器直连必被 CORS 拦截），CSV 实时拉取经公开 CORS 代理转发
+     （代理仅作传输，源数据仍为 FRED 原始序列）→ 构建时快照。 */
+var HYOAS_SNAPSHOT={v:3.72,d:"2026-11-24",prev:3.63,prevD:"2026-11-23",
+  week:[["2026-11-18",3.47],["2026-11-19",3.52],["2026-11-20",3.76],["2026-11-23",3.63],["2026-11-24",3.72]],
+  built:"2026-11-27 10:26",src:"FRED · BAMLH0A0HYM2（ICE BofA 美国高收益债OAS）经 cors.lol 代理实测拉取核验（11-25/26 值美国感恩节假期未发布，ICE BofA 指数 T+1）"};
+var SOFR_SNAPSHOT={v:3.94,d:"2026-11-24",prev:3.92,prevD:"2026-11-23",vol:3158,
+  week:[["2026-11-18",3.90],["2026-11-19",3.91],["2026-11-20",3.92],["2026-11-23",3.92],["2026-11-24",3.94]],
+  built:"2026-11-27 10:26",src:"纽约联储官方 API · markets.newyorkfed.org 实测直连（响应仍带 Access-Control-Allow-Origin:*）核验（11-25/26 值美国感恩节假期未发布）"};
+/* 公开 CORS 代理链（三代理并行竞速 raceOk＋429 限流延时补试；V2.18 构建时 2026-11-27 10:2x 实测：
+   cors.lol 可达（响应 0.9s，但间歇 429 限流）；codetabs 网络层超时不可达；allorigins 网络层超时（其 /get 端点虽可达但出口 IP 被 FRED 边缘拒 Access Denied）；
+   另实测 6 个候选代理均不可用：corsproxy.io 401 需 API key、cors.eu.org 出口 IP 被 FRED 拦、test.cors.workers.dev/r.jina.ai/cors.io 超时、thingproxy/yacdn 域名已死——无新可用代理可补充。
+   三代理全部保留并行竞速（并行发起、任一成功即采用，死代理超时不再拖累可用代理），失败即降级快照并醒目标注） */
+var FRED_PROXIES=[
+  function(u){return "https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(u)},
+  function(u){return "https://api.allorigins.win/raw?url="+encodeURIComponent(u)},
+  function(u){return "https://api.cors.lol/?url="+encodeURIComponent(u)}
+];
+function fetchText(url,timeout){
+  /* V2.15 ①：硬超时双保险——AbortController 存在时仍以其真实中断连接（timer→abort，不浪费流量）；
+     不存在（旧 WebView/Via 内核）时原版此处「定时器空转、永不落定」直接拖死整轮，现外层再包
+     withTimeout 强制限时 reject——所有经 fetchText 的拉取（FRED代理链/纽约联储/历史弹层）必然限时落定 */
+  timeout=timeout||12000;
+  if(!window.fetch)return Promise.reject(new Error("no-fetch"));   /* 旧内核无 fetch：以拒绝落定，不再同步抛错拖断调用链 */
+  var ctl=(typeof AbortController!=="undefined")?new AbortController():null;
+  var timer=ctl?setTimeout(function(){try{ctl.abort()}catch(e){}},timeout):null;
+  var p=fetch(url,{cache:"no-store",signal:ctl?ctl.signal:undefined})
+    .then(function(r){
+      if(!r.ok){var e=new Error("http"+r.status);e.httpStatus=r.status;throw e}   /* 携带HTTP状态码：供429限流识别延时补试 */
+      return r.text();
+    });
+  return withTimeout(p,timeout+800,"fetchText").then(
+    function(t){if(timer)clearTimeout(timer);return t},
+    function(e){if(timer)clearTimeout(timer);throw e});
+}
+/* ============ V2.15 ④：FRED 代理链实测整改 ============
+   原版缺陷：「固定顺序串行尝试」——2026-11-23 构建时实测 codetabs/allorigins 网络层超时不可达，
+   坏网络下每轮先在两个死代理上各白等 12 秒、至多 36 秒后才轮到唯一可用的 cors.lol；
+   且 cors.lol 常态限流 429（隔数秒可恢复），串行链一遇 429 即整链失败降级快照。
+   本版改为：「三代理并行发起、任一成功即采用」（raceOk，死代理超时不再拖累可用代理）
+   ＋对「有 HTTP 响应但被限流（429）」的代理自动延时 3 秒补试两次（仅该代理自身补试，
+   不影响已成功者）；全部失败才整体拒绝（降级构建时快照，逻辑不变）。 */
+function fredProxyChain(mk,url,timeout,tries){   /* 单代理全链路：首发 + 429 限流延时补试 */
+  return fetchText(mk(url),timeout).catch(function(e){
+    if(e&&e.httpStatus===429&&tries>0){
+      return new Promise(function(res){setTimeout(function(){res(fredProxyChain(mk,url,timeout,tries-1))},3000)});
+    }
+    throw e;
+  });
+}
+function fredCsvLast(id,recent){   /* FRED CSV → 最新值+前值（recent=true 时仅取近1个月窗口，减小移动端流量） */
+  var fred="https://fred.stlouisfed.org/graph/fredgraph.csv?id="+id+(recent?"&cosd="+begStr(35):"");
+  var parse=function(t){
+    var rows=t.trim().split(/\r?\n/);var recs=[];
+    for(var i=1;i<rows.length;i++){var c=rows[i].split(",");
+      if(c.length>=2&&c[1]!==""&&isFinite(parseFloat(c[1])))recs.push({d:c[0],v:parseFloat(c[1])})}
+    if(recs.length<2)throw new Error("noData");
+    return {v:recs[recs.length-1].v,d:recs[recs.length-1].d,prev:recs[recs.length-2].v,prevD:recs[recs.length-2].d};
+  };
+  return raceOk(FRED_PROXIES.map(function(mk){return fredProxyChain(mk,fred,12000,2).then(parse)}));
+}
+function fredCsvHist(id){   /* FRED CSV 全序列 → 历史弹层（1996-12 起，抽稀在弹层内完成） */
+  var fred="https://fred.stlouisfed.org/graph/fredgraph.csv?id="+id;
+  var parse=function(t){
+    var rows=t.trim().split(/\r?\n/);var pts=[];
+    for(var i=1;i<rows.length;i++){var c=rows[i].split(",");
+      if(c.length>=2&&c[1]!==""&&isFinite(parseFloat(c[1]))&&parseFloat(c[1])>0)pts.push({d:c[0],v:parseFloat(c[1])})}
+    if(pts.length<5)throw new Error("few");
+    return pts;
+  };
+  var p=Promise.reject(new Error("start"));
+  FRED_PROXIES.forEach(function(mk){p=p.catch(function(){return fetchText(mk(fred),20000).then(parse)})});
+  return p;
+}
+function nyFedSofr(n){   /* 纽约联储官方 API：SOFR 最近 n 期（含成交额/分位数，CORS 全开可直连） */
+  return fetchText("https://markets.newyorkfed.org/api/rates/secured/sofr/last/"+(n||2)+".json")
+    .then(function(t){
+      var j=JSON.parse(t);var arr=(j&&j.refRates)||[];
+      if(arr.length<1)throw new Error("empty");
+      arr.sort(function(a,b){return a.effectiveDate<b.effectiveDate?-1:a.effectiveDate>b.effectiveDate?1:0});
+      var last=arr[arr.length-1],prev=arr.length>=2?arr[arr.length-2]:null;
+      if(!last||!isNum(last.percentRate))throw new Error("bad");
+      return {v:last.percentRate,d:last.effectiveDate,
+        prev:prev?prev.percentRate:NaN,prevD:prev?prev.effectiveDate:null,
+        vol:isNum(last.volumeInBillions)?last.volumeInBillions:null};
+    });
+}
+function nyFedSofrHist(days){   /* 纽约联储官方 API：按日期区间取 SOFR 历史（近一年） */
+  var end=new Date(),beg=new Date(Date.now()-(days||365)*86400000);
+  function ds(d){return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate())}
+  return fetchText("https://markets.newyorkfed.org/api/rates/secured/sofr/search.json?startDate="+ds(beg)+"&endDate="+ds(end),20000)
+    .then(function(t){
+      var j=JSON.parse(t);var arr=(j&&j.refRates)||[];
+      var pts=arr.filter(function(r){return isNum(r.percentRate)&&r.percentRate>0})
+                 .map(function(r){return {d:r.effectiveDate,v:r.percentRate}})
+                 .sort(function(a,b){return a.d<b.d?-1:1});
+      if(pts.length<5)throw new Error("few");
+      return pts;
+    });
+}
+function shortD(d){return d?String(d).slice(5):"—"}
+/* HY OAS 阈值状态（群内核验口径）：>4.5% 预警 / >6% 压力 / 8–10% 危机区 */
+function hyoasStatus(v){
+  if(!isNum(v))return null;
+  if(v>=8)return {cls:"s-crisis",ic:"🚨",txt:"<b>危机区</b> — 利差进入 8–10% 历史危机带（2008 峰值≈21.8%、2020 峰值≈10.9%），信用市场冻结，风险资产需按危机预案处置"};
+  if(v>=6)return {cls:"s-stress",ic:"🟠",txt:"<b>压力</b> — 利差升破 6%，信用环境实质收紧，高收益债再融资受阻，风险资产普遍承压"};
+  if(v>=4.5)return {cls:"s-warn",ic:"🟡",txt:"<b>预警</b> — 利差升破历史中位数 4.5%，信用边际收紧，重点观察是否连续走阔"};
+  return {cls:"s-ok",ic:"🟢",txt:"<b>偏松</b> — 低于历史中位数 4.5%，信用市场未冻结（当前距预警线 <b>"+fmt(4.5-v,2)+"pp</b>）"};
+}
+/* SOFR 异常监测：FOMC 目标区间 3.75–4.00% + 单日跳升>200bp 危机信号 */
+function sofrStatus(v,vprev){
+  if(!isNum(v))return null;
+  var jump=isNum(vprev)?Math.round((v-vprev)*100):null;   /* bp */
+  if(isNum(jump)&&jump>=200)return {cls:"s-crisis",ic:"🚨",txt:"<b>危机信号</b> — 单日跳升 "+jump+"bp ≥ 200bp（2019/9 回购危机实测：2.43%→5.25%，+282bp），货币市场冻结，立即避险处置"};
+  if(v>4.00)return {cls:"s-warn",ic:"🟡",txt:"<b>区间上破</b> — 高于 FOMC 目标区间上限 4.00% 约 "+fmt((v-4.00)*100,0)+"bp，货币市场趋紧（关注是否连续多日）"};
+  if(v<3.75)return {cls:"s-ok",ic:"🟢",txt:"<b>区间下破</b> — 低于目标区间下限 3.75%，流动性偏松／降息落地"};
+  if(isNum(jump)&&jump>=100)return {cls:"s-warn",ic:"🟡",txt:"<b>异常抬升</b> — 单日上行 "+jump+"bp（≥100bp 需警惕，未达 200bp 危机线）"};
+  return {cls:"s-ok",ic:"🟢",txt:"<b>平稳</b> — 处于 FOMC 目标区间 3.75–4.00% 内"+(isNum(jump)?"，单日变动 "+(jump>0?"+":"")+jump+"bp，距 200bp 危机线远":"")};
+}
+function hyoasNoteRender(mode){   /* 口径标注条：实时（经代理转发FRED）/ 构建时快照，绝不静默 */
+  var el=$("note-hyoas");if(!el)return;
+  if(mode==="live"){el.className="bocnote live";
+    el.innerHTML="🟢 当前口径：<b>FRED 官方序列 · 实时</b>（BAMLH0A0HYM2 · ICE BofA 编制）——FRED 官网不开放浏览器跨域授权、直连不可达，本值经公开 CORS 代理转发拉取（源数据仍为 FRED 原始 CSV，代理仅作传输）；数据日期见上方时效标注，绝不静默套旧值";}
+  else{el.className="bocnote";
+    el.innerHTML="🔴 当前口径：<b>构建时快照（"+HYOAS_SNAPSHOT.built+" 核验 · 数据日期 "+HYOAS_SNAPSHOT.d+"）</b>——实时链路（FRED CSV 经公开 CORS 代理转发）本次全部未成功，已降级为快照并醒目标注、绝不静默套旧值；最新值点「🏛 FRED 官方序列」直链核对";}
+}
+function sofrNoteRender(mode){   /* 口径标注条：纽约联储官方API / FRED经代理 / 构建时快照 */
+  var el=$("note-sofr");if(!el)return;
+  if(mode==="nyfed"){el.className="bocnote live";
+    el.innerHTML="🟢 当前口径：<b>纽约联储官方 API · 实时</b>（markets.newyorkfed.org · SOFR 官方发布源，浏览器可直连）——成交额同源于官方响应；数据日期见上方时效标注，绝不静默套旧值";}
+  else if(mode==="fred"){el.className="bocnote";
+    el.innerHTML="🟡 当前口径：<b>FRED SOFR 序列 · 实时（经公开 CORS 代理转发）</b>——纽约联储官方 API 本次未成功，暂以 FRED 镜像序列显示（同一官方数据），下次刷新自动优先切回纽约联储源；绝不静默套旧值";}
+  else{el.className="bocnote";
+    el.innerHTML="🔴 当前口径：<b>构建时快照（"+SOFR_SNAPSHOT.built+" 核验 · 数据日期 "+SOFR_SNAPSHOT.d+"）</b>——实时链路（纽约联储官方 API→FRED 经代理）本次全部未成功，已降级为快照并醒目标注、绝不静默套旧值；最新值点「🏛 纽约联储·SOFR」直链核对";}
+}
+function renderHyoas(q,mode){   /* mode: live / snap */
+  var s=q||HYOAS_SNAPSHOT;
+  $("num-hyoas").textContent=fmt(s.v,2);
+  var chg=isNum(s.prev)?s.v-s.prev:null;
+  var cEl=$("chg-hyoas");
+  if(isNum(chg)&&chg!==0){
+    cEl.className="chg "+(chg>0?"up":"down");
+    cEl.innerHTML=(chg>0?"▲ ":"▼ ")+fmt(Math.abs(chg),2)+"（"+(chg>0?"+":"")+fmt(chg/s.prev*100,2)+"%） ｜ 前值 <b>"+fmt(s.prev,2)+"%</b>（"+shortD(s.prevD)+"）";
+  }else{cEl.className="chg flat";cEl.innerHTML="与前值 "+fmt(s.prev,2)+"%（"+shortD(s.prevD)+"）持平"}
+  var m="历史中位数 <b>≈4.5%</b> ｜ 距预警线 <b>"+fmt(Math.max(0,4.5-s.v),2)+"pp</b>"+(isNum(chg)?" ｜ 较前值 "+(chg>0?"走阔 ":"收窄 ")+fmt(Math.abs(chg)*100,0)+"bp":"");
+  if(s.week&&s.week.length){var wk=s.week.map(function(r){return shortD(r[0])+" "+fmt(r[1],2)}).join(" → ");m+=" ｜ 近5日 <b>"+wk+"</b>"}
+  if(q)m+=" ｜ 数据日期 <b>"+s.d+"</b>";
+  /* V2.20：+52周区间——构建时代理限流未获取快照（如实缺省不凑数），弹层 FRED 全序列日K成功后自动补算刷新 */
+  var hyw=w52s("hyoas",2);if(hyw)m+=" ｜ "+hyw;
+  $("meta-hyoas").innerHTML=m;
+  var st=hyoasStatus(s.v)||{cls:"s-ok",ic:"⚪",txt:"—"};
+  var sEl=$("stat-hyoas");sEl.className="statline "+st.cls;sEl.innerHTML=st.ic+" 状态："+st.txt;
+  if(mode==="live"){hyoasNoteRender("live");setCard("hyoas",{status:"live",src:"实时（经CORS代理转发FRED） · 数据日期 "+s.d+" · FRED BAMLH0A0HYM2",ts:pStamp(s.d)})}
+  else{hyoasNoteRender("snap");setCard("hyoas",{status:"ref",src:"构建时快照 · 数据日期 "+HYOAS_SNAPSHOT.d+" · FRED BAMLH0A0HYM2（"+HYOAS_SNAPSHOT.built+" 核验）",ts:pStamp(HYOAS_SNAPSHOT.d)})}
+}
+function renderSofr(q,mode){   /* mode: nyfed / fred / snap */
+  var s=q||SOFR_SNAPSHOT;
+  $("num-sofr").textContent=fmt(s.v,2);
+  var chg=isNum(s.prev)?s.v-s.prev:null;
+  var cEl=$("chg-sofr");
+  if(isNum(chg)&&chg!==0){
+    cEl.className="chg "+(chg>0?"up":"down");
+    cEl.innerHTML=(chg>0?"▲ ":"▼ ")+fmt(Math.abs(chg),2)+"（"+(chg>0?"+":"")+fmt(chg/s.prev*100,2)+"%） ｜ 前值 <b>"+fmt(s.prev,2)+"%</b>（"+shortD(s.prevD)+"）";
+  }else{cEl.className="chg flat";cEl.innerHTML="与前值 "+fmt(s.prev,2)+"%（"+shortD(s.prevD)+"）持平"}
+  var m="FOMC 目标区间 <b>3.75–4.00%</b>"+(isNum(chg)?" ｜ 单日变动 <b>"+(chg>0?"+":"")+fmt(chg*100,0)+"bp</b>":"");
+  if(isNum(s.vol))m+=" ｜ 隔夜成交 <b>"+fmt(s.vol,0)+"</b> 亿美元";
+  if(s.week&&s.week.length){var wk=s.week.map(function(r){return shortD(r[0])+" "+fmt(r[1],2)}).join(" → ");m+=" ｜ 近5日 <b>"+wk+"</b>"}
+  if(q)m+=" ｜ 数据日期 <b>"+s.d+"</b>";
+  /* V2.20：+52周区间（构建时纽约联储官方API近365天核验 3.50%~4.51%；弹层日K成功后自动刷新） */
+  var sfw=w52s("sofr",2);if(sfw)m+=" ｜ "+sfw;
+  $("meta-sofr").innerHTML=m;
+  var st=sofrStatus(s.v,s.prev)||{cls:"s-ok",ic:"⚪",txt:"—"};
+  var sEl=$("stat-sofr");sEl.className="statline "+st.cls;sEl.innerHTML=st.ic+" 状态："+st.txt;
+  if(mode==="nyfed"){sofrNoteRender("nyfed");setCard("sofr",{status:"live",src:"实时 · 数据日期 "+s.d+" · 纽约联储官方 API",ts:pStamp(s.d)})}
+  else if(mode==="fred"){sofrNoteRender("fred");setCard("sofr",{status:"live",src:"实时（经CORS代理转发FRED） · 数据日期 "+s.d+" · FRED SOFR",ts:pStamp(s.d)})}
+  else{sofrNoteRender("snap");setCard("sofr",{status:"ref",src:"构建时快照 · 数据日期 "+SOFR_SNAPSHOT.d+" · 纽约联储官方API（"+SOFR_SNAPSHOT.built+" 核验）",ts:pStamp(SOFR_SNAPSHOT.d)})}
+}
+
+/* ============ 拉取主流程 ============ */
+var lastFetch=0;
+var okCount=0, totalCount=21;   /* V2.14：+HY OAS +SOFR；V2.17：+碳酸锂（广期所主力）；V2.19：+沪铝（上期所主力）；V2.23：+比特币/以太坊（加密货币） */
+var lastSyncTime=0;
+/* 「最后刷新」相对时间：仅更新显示文案，不触发重新拉取 */
+function relTime(ms){
+  var s=Math.floor((Date.now()-ms)/1000);
+  if(s<3)return "刚刚";
+  if(s<60)return s+"秒前";
+  var m=Math.floor(s/60);
+  if(m<60)return m+"分钟前";
+  var h=Math.floor(m/60);
+  if(h<24)return h+"小时前";
+  return Math.floor(h/24)+"天前";
+}
+function renderLastSync(){
+  var el=$("lastSync");
+  if(!lastSyncTime){el.textContent="尚未刷新 · 打开页面将自动拉取";return}
+  var d=new Date(lastSyncTime);
+  el.innerHTML="最后刷新：<b>"+fmtHM(d)+":"+pad2(d.getSeconds())+"</b> · <span class=\"rel\">"+relTime(lastSyncTime)+"</span>";
+}
+/* ============ V2.13 离线快照识别：页面时钟心跳 + 环境自检横幅 ============
+   实测根因（复现实验）：Via「下载为离线页面」保存的是渲染时刻的 MHTML 静态存档——
+   重开后为沙箱文档：页面脚本不执行（定时器停摆、按钮无响应）、一切联网请求被禁止、
+   localStorage 抛 SecurityError、书签指向 Via 私有存档路径（≠原文件 file:/// 路径）。
+   双保险设计：
+   ① 时钟心跳（静态自证，不依赖脚本）：#liveStrip 时钟由 JS 每秒走动；快照中时钟冻结，
+      提示文案已静态内置页面，用户对照手机时间一眼识破；
+   ② 环境自检（脚本可运行时）：路径指纹（.mht/.mhtml、Via 私有目录、content: 临时授权）
+      + localStorage 可用性探测 + fetchAll 全失败判定（okCount===0）→ 顶部红框横幅并指路；
+      若后续拉取恢复成功，横幅自动撤除。 */
+var ENV={bannerShown:false,everOk:false};
+function envBannerShow(title,detail){
+  var el=$("envBanner");if(!el)return;
+  $("ebTitle").textContent=title;
+  $("ebDetail").innerHTML=detail;
+  $("ebSteps").innerHTML='✅ <b>正确用法（恢复实时刷新）</b>：<br>'
+    +'① 把看板 <b>.html 原文件</b>存进手机「Download（下载）」文件夹，保持原地不动；<br>'
+    +'② 打开 Via → 地址栏输入原文件完整路径（按实际文件名，可长按复制）：<br>'
+    +'<span class="vg-path">file:///sdcard/Download/全球宏观行情看板_V2.15_20261123.html</span>'
+    +'③ 打开后顶部「页面时钟」应<b>每秒走动</b> → Via 菜单（☰）→「添加书签」→ 以后从书签打开即实时刷新；'
+    +'⚠️ <b>不要</b>再用「下载为离线页面/保存离线副本」——那是把画面拍成静态照片，指标永不更新。';
+  el.classList.add("show");
+  ENV.bannerShown=true;
+  try{el.scrollIntoView({block:"center",behavior:"smooth"})}catch(e){}
+}
+function envJudge(ok){   /* fetchAll 汇总后调用：ok=本轮成功项数 */
+  if(ok>0){
+    ENV.everOk=true;
+    var el=$("envBanner");
+    if(el&&ENV.bannerShown){   /* 之前全失败已弹横幅，现恢复：撤横幅并告知 */
+      el.classList.remove("show");ENV.bannerShown=false;
+      $("syncState").innerHTML="<span style='color:#3ddc97'>✔ "+ok+"/"+totalCount+" 项自动拉取成功（联网已恢复，实时刷新正常，此前的警示已解除）</span>";
+    }
+    return;
+  }
+  if(ENV.everOk)return;   /* 之前成功过，本轮偶发全失败：卡片仍显示上次实时值，不弹横幅打扰 */
+  var online;
+  try{online=navigator.onLine}catch(e){online=true}
+  envBannerShow(
+    online?"联网请求全部失败，本页数据不会更新":"当前无网络，本页数据不会更新",
+    online
+      ?("本页脚本在运行，但对腾讯 / 东方财富 / 新浪 / 60s聚合等全部数据源的请求<b>无一成功</b>（本轮 0/"+totalCount+" 项）。"
+        +"常见原因：①打开的是<b>离线快照 / 网页存档</b>（Via「下载为离线页面」等——存档环境禁止联网，脚本与自选存储亦受限）；"
+        +"②当前网络受限或数据接口全部不可达。屏幕上的数字是<b>保存时/构建时的静态值</b>，点「立即刷新」也不会变。")
+      :("设备当前<b>未联网</b>。屏幕上的数字是保存时/构建时的静态值；联网后点「立即刷新」即可恢复。"
+        +"若联网后仍全部失败，请检查打开的是否为离线快照（顶部「页面时钟」停滞即为快照）。"));
+}
+function envBoot(){   /* 启动环境自检：路径指纹 + 存储可用性（在 fetchAll 之前运行） */
+  var href=location.href, path=(location.pathname||"").toLowerCase();
+  /* 判据①：MHTML 网页存档（.mht/.mhtml）或 Via 私有存储目录（mark.via 等应用数据目录 / 离线页面目录） */
+  if(/\.mht(ml)?$/i.test(path)||/\/data\/(user\/)?0\/(app\/)?[a-z0-9._]*via[a-z0-9._]*\//i.test(path)
+     ||/mark\.via/i.test(href)||/offlinepages?/i.test(path)){
+    envBannerShow("当前是离线快照（网页存档），指标不会更新",
+      "检测到本页运行在 <b>MHTML 网页存档 / Via 私有离线目录</b> 内——这是 Via「下载为离线页面」保存的<b>静态照片</b>："
+      +"存档环境下页面脚本受限或停摆、<b>一切联网请求被禁止、localStorage 自选存储失效</b>，"
+      +"数字永远冻结在保存那一刻，点「立即刷新」无效，自选股也无法保存。");
+    return;
+  }
+  /* 判据②：content:// 一次性授权视图，或沙箱文档（localStorage 被安全策略拦截） */
+  var lsOK=true;
+  try{window.localStorage.setItem("__envProbe","1");window.localStorage.removeItem("__envProbe")}catch(e){lsOK=false}
+  if(location.protocol==="content:"||!lsOK){
+    envBannerShow("当前环境受沙箱限制，指标不会更新",
+      (location.protocol==="content:"
+        ?"本页经由安卓<b>一次性授权链接（content://）</b>打开——文件管理器关闭后该链接即失效，且此环境下联网与存储受限。"
+        :"本页无法读写本机存储（localStorage 被安全策略拦截）——通常意味着打开的是<b>离线存档或受限视图</b>。")
+      +"数据不会刷新、自选股无法保存，请改用 file:/// 固定路径打开原 .html 文件。");
+  }
+}
+function tickClock(){   /* 页面时钟心跳：JS 每秒走动；离线快照中脚本停摆→时钟冻结（静态提示已内置 #liveStrip） */
+  var el=$("lsClock"),dot=$("lsDot");if(!el)return;
+  var d=new Date();
+  el.textContent=d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate())+" "+pad2(d.getHours())+":"+pad2(d.getMinutes())+":"+pad2(d.getSeconds());
+  if(dot)dot.style.opacity=(d.getSeconds()%2===0)?"1":"";
+}
+/* ============ V2.15 ②③：整轮 60 秒看门狗 + 重入保护（轮次 token） ============
+   V2.14 缺陷：整轮 Promise.all 无看门狗、无重入保护——任一请求永不 settle 即拖死整轮
+   （按钮永久转圈、状态栏永久「正在拉取」、数据冻结在上一轮成功时刻），且挂起的旧轮与
+   5 分钟自动刷新/回前台触发的新轮互相叠加。V2.15：
+   ② 看门狗：整轮 60 秒无论成败强制落定——解除按钮 loading、更新 syncState、按当轮
+      已成功数据渲染（未成功项按「参考值」口径标注、数值保留原显示）；看门狗触发后
+      迟到的成功数据仍会静默补渲染对应卡片；
+   ③ 重入保护：上一轮未落定时，自动触发（5分钟定时/回前台）直接跳过本轮；手动点
+      「立即刷新」安全接管——旧轮立即按已成功数据落定、随即开始新一轮，旧轮迟到数据
+      按轮次 token 丢弃，绝不交叉覆盖。 */
+var faRound=0;      /* 轮次 token：每开新一轮 +1；旧轮一切迟到落定按 token 丢弃 */
+var faBusy=false;   /* 当前轮仍未落定（重入保护判据） */
+var faDone=false;   /* 当前轮已落定（此后迟到的成功源→静默补渲染对应卡片） */
+var faPart=null;    /* 当轮分源收集器：undefined=仍在途 ｜ null=本轮已失败 ｜ 对象=已成功 */
+var faWd=null;      /* 当轮看门狗定时器句柄 */
+var faWdFired=false;/* 当轮看门狗是否已触发（迟到的源汇齐后 done 落定时保留「曾超时」备注） */
+/* 整轮渲染（幂等）：res=18 个分源结果；未成功（null/undefined）的源按「参考值」口径
+   渲染、数值保留上一轮显示。正常汇齐、看门狗收束、手动接管、迟到补渲染四处复用。 */
+function renderRoundData(res){
+    var tx=res[0]||{},y10=res[1],y2=res[2],hsEM=res[3],ujEM=res[4],caEM=res[5],auEM=res[6],nzEM=res[7],bocQ=res[8],sgeQ=res[9],g60Q=res[10],ucEM=res[11],sofrQ=res[12],hyQ=res[13],lcQ=res[14],alQ=res[15],btcQ=res[16],ethQ=res[17];
+    okCount=0;
+
+    /* ① 上金所黄金 Au99.99（V2.9国内口径·元/克：东财SGE主源 → 60s聚合兜底 → 快照）V2.20：+52周区间 */
+    if(sgeQ&&isNum(sgeQ.p)){
+      okCount++;
+      $("num-gold").textContent=fmt(sgeQ.p,2);
+      var gchg=(isNum(sgeQ.chg)?sgeQ.chg:(isNum(sgeQ.prev)?sgeQ.p-sgeQ.prev:null));
+      var gpct=(isNum(sgeQ.pct)?sgeQ.pct:(isNum(gchg)&&isNum(sgeQ.prev)&&sgeQ.prev>0?gchg/sgeQ.prev*100:null));
+      setChg("gold",gchg,gpct,gchg>0||gpct>0?"up":gchg<0||gpct<0?"down":"flat");
+      var grng=(isNum(sgeQ.low)&&isNum(sgeQ.high)&&sgeQ.high>0)?("日内 <b>"+fmt(sgeQ.low,1)+" ~ "+fmt(sgeQ.high,1)+"</b>（含夜盘）"):"";
+      var gtd=(g60Q&&isNum(g60Q.autd))?("Au(T+D) <b>"+fmt(g60Q.autd,2)+"</b>"):"";
+      var gxau=tx.xau?("伦敦金现 <b>"+fmt(tx.xau.p,2)+"</b> 美元/盎司"):"";
+      $("meta-gold").innerHTML=joinMeta(grng,gtd,gxau,w52s("gold",2))||"上海黄金交易所 Au99.99 现货（元/克）";
+      setCard("gold",{status:"live",src:"实时 · "+(sgeQ.time||fmtHM(new Date()))+" · 东方财富SGE直连",ts:sgeQ.ts});
+    }else if(g60Q&&isNum(g60Q.p)&&g60Q.p>100){
+      okCount++;
+      $("num-gold").textContent=fmt(g60Q.p,2);
+      var g2c=g60Q.p-GOLD_SNAP.prev;
+      setChg("gold",g2c,g2c/GOLD_SNAP.prev*100,g2c>0?"up":g2c<0?"down":"flat");
+      var g2r=(isNum(g60Q.low)&&isNum(g60Q.high)&&g60Q.high>0)?("日内 <b>"+fmt(g60Q.low,1)+" ~ "+fmt(g60Q.high,1)+"</b>（含夜盘）"):"";
+      $("meta-gold").innerHTML=joinMeta(g2r,(isNum(g60Q.autd))?("Au(T+D) <b>"+fmt(g60Q.autd,2)+"</b>"):null,(tx.xau)?("伦敦金现 <b>"+fmt(tx.xau.p,2)+"</b> 美元/盎司"):null,w52s("gold",2))||"上海黄金交易所 Au99.99 现货（元/克）";
+      setCard("gold",{status:"live",src:"实时 · "+g60Q.upd+" · 60s聚合（上金所口径·昨收按构建时核验值）",ts:pStamp(g60Q.upd)});
+    }else{
+      setCard("gold",{status:"ref",src:"参考值（拉取未成功，点「🏛 上金所」直链查看）"});
+    }
+
+    /* ② 美债10Y（V2.20：+52周区间快照·日内高低依赖东财接口 f44/f45 字段，接口未返回时不显示——绝不凑数） */
+    if(y10){
+      okCount++;
+      $("num-y10").textContent=fmt(y10.f43,4);
+      setChg("y10",y10.f169,y10.f170,y10.f169>0?"up":y10.f169<0?"down":"flat",4);
+      var y10x=(isNum(y10.f44)&&isNum(y10.f45)&&y10.f44>=y10.f45&&y10.f45>0)?("日内 <b>"+fmt(y10.f45,4)+" ~ "+fmt(y10.f44,4)+"%</b>"):"";
+      $("meta-y10").innerHTML=joinMeta(y10x,"昨收 <b>"+fmt(y10.f60,4)+"%</b>",w52s("y10",2))+" ｜ 实时盘中，全期限曲线与中美利差见直链";
+      if(y10.dcDate){
+        $("meta-y10").innerHTML=joinMeta("昨收 <b>"+fmt(y10.f60,4)+"%</b>（"+y10.dcPrev+"）",w52s("y10",2))+" ｜ 日收盘口径（实时源未成功，东财数据中心兜底）";
+        setCard("y10",{status:"stale",src:"日收盘 · "+y10.dcDate+" · 东方财富数据中心",ts:pStamp(y10.dcDate)});
+      }else{
+        $("meta-y10").innerHTML=joinMeta(y10x,"昨收 <b>"+fmt(y10.f60,4)+"%</b>",w52s("y10",2))+" ｜ 实时盘中，全期限曲线与中美利差见直链";
+        setCard("y10",{status:"live",src:"实时 · "+(tsToHM(y10.f86)||fmtHM(new Date()))+" · 东方财富",ts:(isNum(y10.f86)?y10.f86*1000:null)});
+      }
+    }else{
+      setCard("y10",{status:"ref",src:"参考值（自动拉取未成功，点直链看实时）"});
+    }
+
+    /* ③ 美元指数（V2.20：+日内高低——腾讯 wh 字段 high/low 直取；52周腾讯字段优先、构建时快照兜底） */
+    if(tx.dxy){
+      okCount++;
+      var d=tx.dxy;
+      $("num-dxy").textContent=fmt(d.p,2);
+      setChg("dxy",d.chg,d.pct,d.chg>0||d.pct>0?"up":d.chg<0||d.pct<0?"down":"flat");
+      var ddx=(isNum(d.high)&&isNum(d.low)&&d.high>0)?("日内 <b>"+fmt(d.low,2)+" ~ "+fmt(d.high,2)+"</b>"):"";
+      var ddy=(isNum(d.yH)&&isNum(d.yL)&&d.yH>0)?("52周区间 <b>"+fmt(d.yL,2)+" ~ "+fmt(d.yH,2)+"</b>"):w52s("dxy",2);
+      $("meta-dxy").innerHTML=joinMeta(ddx,ddy)||"日内高低见直链页";
+      setCard("dxy",{status:"live",src:"实时 · "+(d.time||fmtHM(new Date()))+" · 腾讯行情",ts:txStamp(d.time)});
+    }else{
+      setCard("dxy",{status:"ref",src:"参考值（自动拉取未成功，点直链看实时）"});
+    }
+
+    /* ④ 布伦特原油（WTI为辅·V2.20：+52周区间快照） */
+    if(tx.oil){
+      okCount++;
+      var o=tx.oil;
+      $("num-oil").textContent=fmt(o.p,2);
+      var oc=(isNum(o.prev)&&isNum(o.p))?(o.p-o.prev):null;
+      setChg("oil",oc,o.pct,oc>0||o.pct>0?"up":oc<0||o.pct<0?"down":"flat");
+      var orng=(isNum(o.high)&&isNum(o.low)&&o.high>0)?("日内 <b>"+fmt(o.low,2)+" ~ "+fmt(o.high,2)+"</b>"):"";
+      var clmeta=tx.cl?("WTI <b>"+fmt(tx.cl.p,2)+"</b>"+(isNum(tx.cl.pct)?("（"+(tx.cl.pct>0?"+":"")+fmt(tx.cl.pct,2)+"%）"):"")):"";
+      $("meta-oil").innerHTML=joinMeta(orng,clmeta,w52s("oil",2),"布-WTI价差骤宽＝供给/运输出问题");
+      setCard("oil",{status:"live",src:"实时 · "+(o.time||fmtHM(new Date()))+" · 腾讯行情",ts:txStamp(o.time)});
+    }else{
+      setCard("oil",{status:"ref",src:"参考值（自动拉取未成功，点直链看实时）"});
+    }
+
+    /* ⑤ COMEX铜（V2.20：+日内高低＋52周区间快照） */
+    if(tx.cu){
+      okCount++;
+      var cc2=tx.cu;
+      $("num-cu").textContent=fmt(cc2.p,2);
+      var cuc=(isNum(cc2.prev)&&isNum(cc2.p))?(cc2.p-cc2.prev):null;
+      setChg("cu",cuc,cc2.pct,cuc>0||cc2.pct>0?"up":cuc<0||cc2.pct<0?"down":"flat");
+      var cux=(isNum(cc2.high)&&isNum(cc2.low)&&cc2.high>0)?("日内 <b>"+fmt(cc2.low,2)+" ~ "+fmt(cc2.high,2)+"</b>"):"";
+      var cadmeta=tx.cad?("伦铜 <b>"+fmt(tx.cad.p,0)+"</b> 美元/吨"+(isNum(tx.cad.pct)?("（"+(tx.cad.pct>0?"+":"")+fmt(tx.cad.pct,2)+"%）"):"")):"";
+      $("meta-cu").innerHTML=joinMeta(cux,cadmeta,w52s("cu",2),"与油价互验全球需求");
+      setCard("cu",{status:"live",src:"实时 · "+(cc2.time||fmtHM(new Date()))+" · 腾讯行情",ts:txStamp(cc2.time)});
+    }else{
+      setCard("cu",{status:"ref",src:"参考值（自动拉取未成功，点直链看实时）"});
+    }
+
+    /* ⑤′ 碳酸锂（V2.17·广期所主力·元/吨：东财主连主源 → 当期主力月合约兜底 → 构建时快照；V2.20：+52周区间快照） */
+    if(lcQ&&isNum(lcQ.p)){
+      okCount++;
+      $("num-li").textContent=fmt(lcQ.p,0);
+      var lcC=(isNum(lcQ.chg)?lcQ.chg:(isNum(lcQ.prev)?lcQ.p-lcQ.prev:null));
+      var lcP=(isNum(lcQ.pct)?lcQ.pct:(isNum(lcC)&&isNum(lcQ.prev)&&lcQ.prev>0?lcC/lcQ.prev*100:null));
+      setChg("li",lcC,lcP,lcC>0||lcP>0?"up":lcC<0||lcP<0?"down":"flat",0);
+      var lcR=(isNum(lcQ.low)&&isNum(lcQ.high)&&lcQ.high>0)?("日内 <b>"+fmt(lcQ.low,0)+" ~ "+fmt(lcQ.high,0)+"</b>"):"";
+      var lcV=(isNum(lcQ.prev))?("昨结 <b>"+fmt(lcQ.prev,0)+"</b>"):"";
+      $("meta-li").innerHTML=joinMeta(lcR,lcV,w52s("li",0),"新能源产业链景气温度计");
+      setCard("li",{status:"live",src:"实时 · "+(lcQ.time||fmtHM(new Date()))+" · 东方财富（"+lcQ.via+"）",ts:lcQ.ts});
+    }else{
+      setCard("li",{status:"ref",src:"参考值（自动拉取未成功，点直链看实时）"});
+    }
+
+    /* ⑤″ 沪铝（V2.19·上期所主力·元/吨：东财主连主源 → 当期主力月合约兜底 → 构建时快照；V2.20：+52周区间快照） */
+    if(alQ&&isNum(alQ.p)){
+      okCount++;
+      $("num-al").textContent=fmt(alQ.p,0);
+      var alC=(isNum(alQ.chg)?alQ.chg:(isNum(alQ.prev)?alQ.p-alQ.prev:null));
+      var alP=(isNum(alQ.pct)?alQ.pct:(isNum(alC)&&isNum(alQ.prev)&&alQ.prev>0?alC/alQ.prev*100:null));
+      setChg("al",alC,alP,alC>0||alP>0?"up":alC<0||alP<0?"down":"flat",0);
+      var alR=(isNum(alQ.low)&&isNum(alQ.high)&&alQ.high>0)?("日内 <b>"+fmt(alQ.low,0)+" ~ "+fmt(alQ.high,0)+"</b>"):"";
+      var alV=(isNum(alQ.prev))?("昨结 <b>"+fmt(alQ.prev,0)+"</b>"):"";
+      $("meta-al").innerHTML=joinMeta(alR,alV,w52s("al",0),"全球制造业需求与国内地产基建温度计");
+      setCard("al",{status:"live",src:"实时 · "+(alQ.time||fmtHM(new Date()))+" · 东方财富（"+alQ.via+"）",ts:alQ.ts});
+    }else{
+      setCard("al",{status:"ref",src:"参考值（自动拉取未成功，点直链看实时）"});
+    }
+
+    /* ⑤‴ 比特币（V2.23·美元：Gate.io现货24h主源 → 新浪日K末根兜底 → 构建时快照；52周区间快照+弹层自动刷新） */
+    if(btcQ&&isNum(btcQ.p)){
+      okCount++;
+      $("num-btc").textContent=fmt(btcQ.p,0);
+      setChg("btc",btcQ.chg,btcQ.pct,btcQ.chg>0||btcQ.pct>0?"up":btcQ.chg<0||btcQ.pct<0?"down":"flat",0);
+      var bcR=(isNum(btcQ.low)&&isNum(btcQ.high)&&btcQ.high>0)?("24小时 <b>"+fmt(btcQ.low,0)+" ~ "+fmt(btcQ.high,0)+"</b>"):"";
+      $("meta-btc").innerHTML=joinMeta(bcR,w52s("btc",0),"全球流动性风险偏好温度计（7×24）");
+      setCard("btc",{status:"live",src:"实时 · "+fmtHM(new Date(btcQ.ts))+" · "+btcQ.via+"（24小时滚动涨跌口径）",ts:btcQ.ts});
+    }else{
+      setCard("btc",{status:"ref",src:"参考值（自动拉取未成功，点直链看实时）"});
+    }
+
+    /* ⑤⁗ 以太坊（V2.23·美元：Gate.io现货24h主源 → 构建时快照；52周区间快照+弹层自动刷新） */
+    if(ethQ&&isNum(ethQ.p)){
+      okCount++;
+      $("num-eth").textContent=fmt(ethQ.p,0);
+      setChg("eth",ethQ.chg,ethQ.pct,ethQ.chg>0||ethQ.pct>0?"up":ethQ.chg<0||ethQ.pct<0?"down":"flat",0);
+      var ecR=(isNum(ethQ.low)&&isNum(ethQ.high)&&ethQ.high>0)?("24小时 <b>"+fmt(ethQ.low,0)+" ~ "+fmt(ethQ.high,0)+"</b>"):"";
+      $("meta-eth").innerHTML=joinMeta(ecR,w52s("eth",0),"加密市场风险偏好β放大器");
+      setCard("eth",{status:"live",src:"实时 · "+fmtHM(new Date(ethQ.ts))+" · "+ethQ.via+"（24小时滚动涨跌口径）",ts:ethQ.ts});
+    }else{
+      setCard("eth",{status:"ref",src:"参考值（自动拉取未成功，点直链看实时）"});
+    }
+
+    /* ⑥ 美债2Y + 2s10s利差（V2.20：+52周区间快照） */
+    if(y2){
+      okCount++;
+      $("num-y2").textContent=fmt(y2.f43,4);
+      setChg("y2",y2.f169,y2.f170,y2.f169>0?"up":y2.f169<0?"down":"flat",4);
+      var spread=(y10&&isNum(y10.f43)&&isNum(y2.f43))?((y10.f43-y2.f43)*100):null;
+      $("meta-y2").innerHTML=joinMeta("2s10s 利差 <b>"+(isNum(spread)?((spread>0?"+":"")+fmt(spread,1)+"bp"):"待刷新")+"</b>（10Y−2Y）","昨收 "+fmt(y2.f60,4)+"%",w52s("y2",2));
+      if(y2.dcDate){
+        setCard("y2",{status:"stale",src:"日收盘 · "+y2.dcDate+" · 东方财富数据中心",ts:pStamp(y2.dcDate)});
+      }else{
+        setCard("y2",{status:"live",src:"实时 · "+(tsToHM(y2.f86)||fmtHM(new Date()))+" · 东方财富",ts:(isNum(y2.f86)?y2.f86*1000:null)});
+      }
+    }else{
+      $("meta-y2").innerHTML="2s10s 利差 <b>"+((y10&&isNum(y10.f43))?"待2Y刷新":"待刷新")+"</b>（10Y−2Y）";
+      setCard("y2",{status:"ref",src:"参考值（自动拉取未成功，点直链看实时）"});
+    }
+
+    /* ⑦ HYG（HY利差代理·V2.20：+日内高低；52周腾讯字段优先、构建时快照兜底） */
+    if(tx.hyg){
+      okCount++;
+      var hy2=tx.hyg;
+      $("num-hyg").textContent=fmt(hy2.p,2);
+      setChg("hyg",hy2.chg,hy2.pct,hy2.chg>0?"up":hy2.chg<0?"down":"flat");
+      var hyx=(isNum(hy2.high)&&isNum(hy2.low)&&hy2.high>0)?("日内 <b>"+fmt(hy2.low,2)+" ~ "+fmt(hy2.high,2)+"</b>"):"";
+      var hyy=(isNum(hy2.yH)&&isNum(hy2.yL)&&hy2.yH>0)?("52周区间 <b>"+fmt(hy2.yL,2)+" ~ "+fmt(hy2.yH,2)+"</b>"):w52s("hyg",2);
+      $("meta-hyg").innerHTML=joinMeta(hyx,hyy,"美国高收益信用风向标");
+      setCard("hyg",{status:hy2.stale?"stale":"live",ts:txStamp(hy2.time),
+        src:(hy2.stale?"数据滞后⚠ · ":"美股收盘 · ")+(hy2.time||"—")+" · 腾讯行情"});
+    }else{
+      setCard("hyg",{status:"ref",src:"参考值（自动拉取未成功，点直链看实时）"});
+    }
+
+    /* ⑧ MOVE代理（TLT + 10Y日波动·V2.20：+52周区间——腾讯字段优先、构建时快照兜底） */
+    if(tx.tlt){
+      okCount++;
+      var tl2=tx.tlt;
+      $("num-move").textContent=fmt(tl2.p,2);
+      setChg("move",tl2.chg,tl2.pct,tl2.chg>0?"up":tl2.chg<0?"down":"flat");
+      var bp=(y10&&isNum(y10.f169))?(y10.f169*100):null;
+      var mvy=(isNum(tl2.yH)&&isNum(tl2.yL)&&tl2.yH>0)?("52周区间 <b>"+fmt(tl2.yL,2)+" ~ "+fmt(tl2.yH,2)+"</b>"):w52s("move",2);
+      $("meta-move").innerHTML=joinMeta("10Y单日变动 <b>"+(isNum(bp)?((bp>0?"+":"")+fmt(bp,1)+"bp"):"待刷新")+"</b>（|Δ|&gt;15bp＝债市恐慌升温）",mvy);
+      setCard("move",{status:tl2.stale?"stale":"live",ts:txStamp(tl2.time),
+        src:(tl2.stale?"数据滞后⚠ · ":"美股收盘 · ")+(tl2.time||"—")+" · 腾讯行情"});
+    }else{
+      setCard("move",{status:"ref",src:"参考值（自动拉取未成功，点直链看实时）"});
+    }
+
+    /* ⑨ 沪深300（V2.20：+52周区间快照） */
+    if(tx.hs300){
+      okCount++;
+      var h3=tx.hs300;
+      $("num-hs300").textContent=fmt(h3.p,2);
+      setChg("hs300",h3.chg,h3.pct,h3.chg>0||h3.pct>0?"up":h3.chg<0||h3.pct<0?"down":"flat");
+      var hrng=(isNum(h3.high)&&isNum(h3.low)&&h3.high>0)?("日内 <b>"+fmt(h3.low,2)+" ~ "+fmt(h3.high,2)+"</b>"):"";
+      var hamt=isNum(h3.amt)?("成交额 <b>"+fmt(h3.amt/10000,0)+"亿</b> 元"):"";
+      $("meta-hs300").innerHTML=joinMeta(hrng,hamt,w52s("hs300",2))||"A股大盘核心风向标";
+      setCard("hs300",{status:"live",src:"实时 · "+(h3.time||fmtHM(new Date()))+" · 腾讯行情",ts:txStamp(h3.time)});
+    }else if(hsEM){
+      okCount++;
+      $("num-hs300").textContent=fmt(hsEM.f43,2);
+      setChg("hs300",hsEM.f169,hsEM.f170,hsEM.f169>0?"up":hsEM.f169<0?"down":"flat");
+      $("meta-hs300").innerHTML=joinMeta("昨收 <b>"+fmt(hsEM.f60,2)+"</b>",w52s("hs300",2))+" ｜ A股大盘核心风向标";
+      setCard("hs300",{status:"live",src:"实时 · "+(tsToHM(hsEM.f86)||fmtHM(new Date()))+" · 东方财富",ts:(isNum(hsEM.f86)?hsEM.f86*1000:null)});
+    }else{
+      setCard("hs300",{status:"ref",src:"参考值（自动拉取未成功，点直链看实时）"});
+    }
+
+    /* ⑩ 纳斯达克综合指数（V2.20：+日内高低——腾讯 usEtf 字段 high/low 直取；52周腾讯字段优先、快照兜底） */
+    if(tx.nasdaq){
+      okCount++;
+      var nd=tx.nasdaq;
+      $("num-nasdaq").textContent=fmt(nd.p,2);
+      setChg("nasdaq",nd.chg,nd.pct,nd.chg>0?"up":nd.chg<0?"down":"flat");
+      var ndx=(isNum(nd.high)&&isNum(nd.low)&&nd.high>0)?("日内 <b>"+fmt(nd.low,2)+" ~ "+fmt(nd.high,2)+"</b>"):"";
+      var ndy=(isNum(nd.yH)&&isNum(nd.yL)&&nd.yH>0)?("52周区间 <b>"+fmt(nd.yL,2)+" ~ "+fmt(nd.yH,2)+"</b>"):w52s("nasdaq",2);
+      $("meta-nasdaq").innerHTML=joinMeta(ndx,ndy,"美股 21:30–04:00（北京时间）盘中自动刷新");
+      setCard("nasdaq",{status:nd.stale?"stale":"live",ts:txStamp(nd.time),
+        src:(nd.stale?"数据滞后⚠ · ":"美股收盘 · ")+(nd.time||"—")+" · 腾讯行情"});
+    }else{
+      setCard("nasdaq",{status:"ref",src:"参考值（自动拉取未成功，点直链看实时）"});
+    }
+
+    /* ⑪ 美元兑日元 */
+    if(tx.usdjpy){
+      okCount++;
+      var uj=tx.usdjpy;
+      $("num-usdjpy").textContent=fmt(uj.p,2);
+      setChg("usdjpy",uj.chg,uj.pct,uj.chg>0||uj.pct>0?"up":uj.chg<0||uj.pct<0?"down":"flat");
+      var ujr=(isNum(uj.high)&&isNum(uj.low))?("日内 <b>"+fmt(uj.low,2)+" ~ "+fmt(uj.high,2)+"</b>"):"";
+      var ujy=(isNum(uj.yH)&&isNum(uj.yL))?(ujr?" ｜ ":"")+"52周区间 <b>"+fmt(uj.yL,2)+" ~ "+fmt(uj.yH,2)+"</b>":"";
+      $("meta-usdjpy").innerHTML=(ujr+ujy)||"日元汇率风向标（美日利差核心观测）";
+      setCard("usdjpy",{status:"live",src:"实时 · "+(uj.time||fmtHM(new Date()))+" · 腾讯行情",ts:txStamp(uj.time)});
+    }else if(ujEM){
+      okCount++;
+      $("num-usdjpy").textContent=fmt(ujEM.f43,2);
+      setChg("usdjpy",ujEM.f169,ujEM.f170,ujEM.f169>0?"up":ujEM.f169<0?"down":"flat");
+      $("meta-usdjpy").innerHTML="昨收 <b>"+fmt(ujEM.f60,2)+"</b> ｜ 日元汇率风向标（美日利差核心观测）";
+      setCard("usdjpy",{status:"live",src:"实时 · "+(tsToHM(ujEM.f86)||fmtHM(new Date()))+" · 东方财富",ts:(isNum(ujEM.f86)?ujEM.f86*1000:null)});
+    }else{
+      setCard("usdjpy",{status:"ref",src:"参考值（自动拉取未成功，点直链看实时）"});
+    }
+
+    /* ⑪A 美元兑人民币（V2.12 修复：四级实时链路——①中行直连(罕达)→②腾讯在岸即期(常规主显)→③东财离岸CNH→④构建时中行快照；口径逐级醒目标注，绝不静默套旧值） */
+    var ucTx=(tx.usdcny&&isNum(tx.usdcny.p))?tx.usdcny:null;   /* ② 腾讯在岸即期（与页面同批拉取，零额外请求） */
+    if(bocQ){
+      okCount++;
+      renderUsdCnyBoc(bocQ,true,(ucTx&&isNum(ucTx.p))?ucTx.p:null);
+      bocNoteRender("live");
+    }else if(ucTx){
+      okCount++;
+      renderUsdCnySpot(ucTx,"tx");
+      bocNoteRender("spot");
+    }else if(ucEM&&isNum(ucEM.f43)&&ucEM.f43>0){
+      okCount++;
+      renderUsdCnySpot(ucEM,"em");
+      bocNoteRender("cnh");
+    }else{
+      renderUsdCnyBoc(BOC_SNAPSHOT,false,null);
+      bocNoteRender("snap");
+    }
+
+    /* ⑫ 澳元兑人民币 */
+    if(tx.audcny){
+      okCount++;
+      var au1=tx.audcny;
+      $("num-audcny").textContent=fmt(au1.p,4);
+      setChg("audcny",au1.chg,au1.pct,au1.chg>0||au1.pct>0?"up":au1.chg<0||au1.pct<0?"down":"flat",4);
+      var aur=(isNum(au1.high)&&isNum(au1.low))?("日内 <b>"+fmt(au1.low,4)+" ~ "+fmt(au1.high,4)+"</b>"):"";
+      var auy=(isNum(au1.yH)&&isNum(au1.yL))?(aur?" ｜ ":"")+"52周区间 <b>"+fmt(au1.yL,4)+" ~ "+fmt(au1.yH,4)+"</b>":"";
+      $("meta-audcny").innerHTML=(aur+auy)||"澳元兑人民币（商品货币×人民币）";
+      setCard("audcny",{status:"live",src:"实时 · "+(au1.time||fmtHM(new Date()))+" · 腾讯行情",ts:txStamp(au1.time)});
+    }else if(auEM){
+      okCount++;
+      $("num-audcny").textContent=fmt(auEM.f43,4);
+      setChg("audcny",auEM.f169,auEM.f170,auEM.f169>0?"up":auEM.f169<0?"down":"flat",4);
+      $("meta-audcny").innerHTML="昨收 <b>"+fmt(auEM.f60,4)+"</b> ｜ 澳元兑人民币（商品货币×人民币）";
+      setCard("audcny",{status:"live",src:"实时 · "+(tsToHM(auEM.f86)||fmtHM(new Date()))+" · 东方财富",ts:(isNum(auEM.f86)?auEM.f86*1000:null)});
+    }else{
+      setCard("audcny",{status:"ref",src:"参考值（自动拉取未成功，点直链看实时）"});
+    }
+
+    /* ⑬ 新元兑人民币 */
+    if(tx.nzdcny){
+      okCount++;
+      var nz1=tx.nzdcny;
+      $("num-nzdcny").textContent=fmt(nz1.p,4);
+      setChg("nzdcny",nz1.chg,nz1.pct,nz1.chg>0||nz1.pct>0?"up":nz1.chg<0||nz1.pct<0?"down":"flat",4);
+      var nzr=(isNum(nz1.high)&&isNum(nz1.low))?("日内 <b>"+fmt(nz1.low,4)+" ~ "+fmt(nz1.high,4)+"</b>"):"";
+      var nzy=(isNum(nz1.yH)&&isNum(nz1.yL))?(nzr?" ｜ ":"")+"52周区间 <b>"+fmt(nz1.yL,4)+" ~ "+fmt(nz1.yH,4)+"</b>":"";
+      $("meta-nzdcny").innerHTML=(nzr+nzy)||"新元兑人民币（商品货币×人民币）";
+      setCard("nzdcny",{status:"live",src:"实时 · "+(nz1.time||fmtHM(new Date()))+" · 腾讯行情",ts:txStamp(nz1.time)});
+    }else if(nzEM){
+      okCount++;
+      $("num-nzdcny").textContent=fmt(nzEM.f43,4);
+      setChg("nzdcny",nzEM.f169,nzEM.f170,nzEM.f169>0?"up":nzEM.f169<0?"down":"flat",4);
+      $("meta-nzdcny").innerHTML="昨收 <b>"+fmt(nzEM.f60,4)+"</b> ｜ 新元兑人民币（商品货币×人民币）";
+      setCard("nzdcny",{status:"live",src:"实时 · "+(tsToHM(nzEM.f86)||fmtHM(new Date()))+" · 东方财富",ts:(isNum(nzEM.f86)?nzEM.f86*1000:null)});
+    }else{
+      setCard("nzdcny",{status:"ref",src:"参考值（自动拉取未成功，点直链看实时）"});
+    }
+
+    /* ⑭ 春秋航空 601021（V2.20：52周构建时源不可达如实缺省——弹层日K成功后自动补算刷新） */
+    if(tx.caj){
+      okCount++;
+      var ca1=tx.caj;
+      $("num-caj").textContent=fmt(ca1.p,2);
+      setChg("caj",ca1.chg,ca1.pct,ca1.chg>0||ca1.pct>0?"up":ca1.chg<0||ca1.pct<0?"down":"flat");
+      var cang=(isNum(ca1.high)&&isNum(ca1.low)&&ca1.high>0)?("日内 <b>"+fmt(ca1.low,2)+" ~ "+fmt(ca1.high,2)+"</b>"):"";
+      var caamt=isNum(ca1.amt)?("成交额 <b>"+fmt(ca1.amt/10000,2)+"亿</b> 元"):"";
+      $("meta-caj").innerHTML=joinMeta(cang,caamt,w52s("caj",2))||"廉航龙头 · 航空出行景气观测";
+      setCard("caj",{status:"live",src:"实时 · "+(ca1.time||fmtHM(new Date()))+" · 腾讯行情",ts:txStamp(ca1.time)});
+    }else if(caEM){
+      okCount++;
+      $("num-caj").textContent=fmt(caEM.f43,2);
+      setChg("caj",caEM.f169,caEM.f170,caEM.f169>0?"up":caEM.f169<0?"down":"flat");
+      $("meta-caj").innerHTML=joinMeta("昨收 <b>"+fmt(caEM.f60,2)+"</b>",w52s("caj",2))+" ｜ 廉航龙头 · 航空出行景气观测";
+      setCard("caj",{status:"live",src:"实时 · "+(tsToHM(caEM.f86)||fmtHM(new Date()))+" · 东方财富",ts:(isNum(caEM.f86)?caEM.f86*1000:null)});
+    }else{
+      setCard("caj",{status:"ref",src:"参考值（自动拉取未成功，点直链看实时）"});
+    }
+
+    /* ⑫ 回购利率 SOFR（V2.14 流动性双硬指标②：纽约联储官方API→FRED经代理→构建时快照，口径标注绝不静默） */
+    if(sofrQ&&isNum(sofrQ.v)){
+      okCount++;
+      renderSofr(sofrQ,sofrQ.via==="fred"?"fred":"nyfed");
+    }else{
+      renderSofr(null,"snap");
+    }
+    /* ⑬ 信用利差 HY OAS（V2.14 流动性双硬指标①：FRED CSV 经公开CORS代理转发→构建时快照，口径标注绝不静默） */
+    if(hyQ&&isNum(hyQ.v)){
+      okCount++;
+      renderHyoas(hyQ,"live");
+    }else{
+      renderHyoas(null,"snap");
+    }
+
+}
+
+/* 一轮落定（仅当前轮可落定：token 不符直接静默退出——被接管/废弃的旧轮绝不触碰界面）。
+   mode: done=Promise.all 正常汇齐 ｜ watchdog=60秒看门狗强制收束 ｜ manual=被手动「立即刷新」接管 ｜ error=渲染链异常 */
+function faSettle(token,mode){
+  if(token!==faRound)return;
+  if(faWd){clearTimeout(faWd);faWd=null}
+  faBusy=false;faDone=true;
+  var btn=$("btnSync");
+  /* V2.16 收尾加固①【三保证】：无论渲染链是否抛异常，本函数都必然完整走到最后——
+     按钮 loading 必定解除、syncState 必定更新、lastFetch 必定滚动。
+     封死 V2.15 残余的「renderRoundData 抛异常→收尾中断→按钮永久转圈/状态栏永久正在拉取」路径：
+     渲染异常时降级为 error 口径收尾（保留已写入的部分渲染，绝不重放整轮渲染）。 */
+  if(mode!=="error"){
+    try{renderRoundData(faPart)}
+    catch(e){mode="error"}   /* 渲染中途异常：保留已写入部分，按异常口径收尾 */
+  }
+  try{
+  if(mode==="done"){
+    lastSyncTime=Date.now();renderLastSync();
+    $("syncState").innerHTML=okCount>0
+      ? ("<span style='color:#3ddc97'>✔ "+okCount+"/"+totalCount+" 项自动拉取成功</span>"+(okCount<totalCount?"，其余请点卡片直链查看":"")+(faWdFired?"<span style='color:#f5c26b'>（本轮曾超 60 秒被看门狗收束，迟到数据已补齐）</span>":""))
+      : "<span style='color:#fb923c'>自动拉取失败（网络/接口受限），已保留参考值，请点直链查看实时</span>";
+    envJudge(okCount);   /* V2.13：汇总后环境判定——0项成功→顶部红框横幅；由0恢复成功→自动撤横幅 */
+  }else if(mode==="watchdog"){
+    lastSyncTime=Date.now();renderLastSync();
+    faWdFired=true;   /* 看门狗已触发：迟到的源汇齐后 done 落定时保留「曾超时」醒目备注 */
+    $("syncState").innerHTML="<span style='color:#fb923c'>⏱ 本轮拉取超 60 秒，看门狗已强制收束：按当轮成功数据渲染 "+okCount+"/"+totalCount+" 项，未成功项保留原显示；迟到的成功数据会自动补上</span>";
+    envJudge(okCount);
+  }else if(mode==="manual"){
+    lastSyncTime=Date.now();renderLastSync();
+    $("syncState").innerHTML="<span style='color:#f5c26b'>↻ 已接管未完成的上一轮：其已成功数据已先行落定，正在开始新一轮拉取…</span>";
+  }else{
+    $("syncState").innerHTML="<span style='color:#fb923c'>刷新异常，已保留参考值</span>";
+    envJudge(0);   /* V2.13：整链异常同样触发环境横幅 */
+  }
+  }catch(e){/* V2.16：状态栏/环境判定环节异常同样不阻断收尾 */}
+  lastFetch=Date.now();
+  if(btn)btn.classList.remove("loading");
+}
+
+function fetchAll(force){
+  /* ③ 重入保护 */
+  if(faBusy){
+    if(force!==true)return;     /* 自动触发（5分钟定时/回前台）：上一轮未落定，跳过本轮 */
+    /* V2.16 收尾加固：手动「立即刷新」安全接管旧轮——接管环节任何异常均吞掉（旧轮仍按已
+       成功数据落定、其迟到数据按 token 丢弃），绝不允许接管失败阻断下一轮开启 */
+    try{faSettle(faRound,"manual")}
+    catch(e){faBusy=false;faDone=true;if(faWd){clearTimeout(faWd);faWd=null}}
+  }
+  var token=++faRound;
+  faBusy=true;faDone=false;faWdFired=false;
+  faPart=new Array(18);   /* V2.17：+碳酸锂（槽位14）；V2.19：+沪铝（槽位15）；V2.23：+比特币/以太坊（槽位16/17） */
+  var btn=$("btnSync");btn.classList.add("loading");
+  $("syncState").textContent="正在拉取：腾讯行情 + 东方财富（SGE黄金/数据中心兜底）+ 60s聚合 + 美元兑人民币四级链路（中行直连→腾讯在岸即期→东财离岸CNH→构建时快照）+ 流动性双卡（SOFR·纽约联储官方API / HY OAS·FRED三代理并行竞速）+ 碳酸锂（东财主连→主力月兜底）+ 沪铝（东财主连→主力月兜底）+ 加密货币双卡（Gate.io→新浪BTC日K末根兜底）…";
+  /* 分源落定即写入当轮收集器：旧轮迟到（token 不符）直接丢弃；本轮已被看门狗收束（faDone）
+     后迟到的成功源静默补渲染对应卡片（renderRoundData 幂等，未成功项不受影响） */
+  function slot(i,p){
+    return p.then(function(v){
+        if(token===faRound){faPart[i]=v;if(faDone)renderRoundData(faPart)}
+        return v;
+      },
+      function(e){
+        if(token===faRound)faPart[i]=null;   /* 本轮已失败：按参考值口径参与渲染 */
+        throw e;
+      })
+      .catch(function(){return null});      /* 供 Promise.all 汇总：单源失败绝不拖死整轮 */
+  }
+  var pTx=slot(0,loadScript("https://qt.gtimg.cn/q=hf_XAU,whUSDX,whUSDJPY,whUSDCNY,whAUDCNY,whNZDCNY,hf_OIL,hf_CL,hf_HG,hf_CAD,usHYG,usTLT,sh000300,usIXIC,sh601021&r="+Date.now(),"GBK")
+          .then(function(){return txParse()}));
+  var pY10=slot(1,emYield("171.US10Y","EMG00001310"));   /* V2.6：东财行情实时 → 东财数据中心日收盘兜底 */
+  var pY2=slot(2,emYield("171.US2Y","EMG00001306"));
+  var pHS=slot(3,emQuoteR("1.000300"));    /* 沪深300 东财兜底 */
+  var pUJ=slot(4,emQuoteR("119.USDJPY"));  /* 美元兑日元 东财兜底 */
+  var pCA=slot(5,emQuoteR("1.601021"));    /* 春秋航空 东财兜底 */
+  var pAU=slot(6,emQuoteR("133.AUDCNH"));  /* 澳元兑人民币 东财兜底（离岸CNH口径） */
+  var pNZ=slot(7,emQuoteR("133.NZDCNH"));  /* 新元兑人民币 东财兜底（离岸CNH口径） */
+  var pUC=slot(11,emQuoteR("133.USDCNH")); /* V2.12：美元兑人民币 东财离岸CNH兜底（③级，腾讯在岸即期之后） */
+  bocNoteRender("trying");         /* V2.12：四级链路尝试中，卡面同步提示口径状态 */
+  var pBOC=slot(8,bocFetch()       /* V2.12：①级 中行官网直连（CORS-free 环境可用，常规浏览器被拦） */
+    .then(function(q){bocLive=q;return q})
+    .catch(function(){bocLive=null;return null}));
+
+  /* V2.9：黄金Au99.99（元/克）——东财SGE行情直连主源 → 60s聚合兜底 → 构建时快照 */
+  var pSGE=slot(9,emQuoteR("118.AU9999")
+    .then(function(d){
+      var p=sj(d.f43);
+      if(!isNum(p)||p<100||p>5000)throw new Error("range");   /* Au99.99 元/克 合量级自检 */
+      return {p:p,prev:sj(d.f60),chg:sj(d.f169),pct:sj(d.f170),high:sj(d.f44),low:sj(d.f45),
+              time:tsToHM(d.f86),ts:(isNum(d.f86)?d.f86*1000:null)};
+    })
+    .catch(function(){return null}));
+  var pG60=slot(10,g60Fetch().catch(function(){return null}));   /* 60s聚合金价（CORS全开·上金所口径） */
+
+  /* V2.14 流动性双硬指标：SOFR 纽约联储官方API主源（CORS全开可直连）→ FRED经代理兜底 → 快照；HY OAS FRED CSV 经公开CORS代理转发 → 快照 */
+  var pSOFR=slot(12,nyFedSofr(2)
+    .catch(function(){return fredCsvLast("SOFR",true).then(function(r){r.via="fred";return r})})
+    .catch(function(){return null}));
+  var pHY=slot(13,fredCsvLast("BAMLH0A0HYM2",true).catch(function(){return null}));
+
+  /* V2.17：碳酸锂（广期所主力·元/吨）——东财主连（225.lcm·随主力月自动滚动）主源 → 当期主力月合约（LC_MAIN_SECID）兜底 → 构建时快照 */
+  var pLC=slot(14,lcQuote().catch(function(){return null}));
+
+  /* V2.19：沪铝（上期所主力·元/吨）——东财主连（113.alm·随主力月自动滚动）主源 → 当期主力月合约（AL_MAIN_SECID）兜底 → 构建时快照 */
+  var pAL=slot(15,alQuote().catch(function(){return null}));
+
+  /* V2.23：比特币/以太坊（美元）——Gate.io现货24h主源 → 新浪BTC日K末根兜底（ETH无） → 构建时快照 */
+  var pBTC=slot(16,btcQuote().catch(function(){return null}));
+  var pETH=slot(17,ethQuote().catch(function(){return null}));
+
+  /* ② 看门狗：整轮 60 秒无论成败强制落定——解除按钮 loading、更新 syncState、按当轮已成功数据渲染
+     V2.16 收尾加固：回调内 faSettle 双重保险，异常也必须把本轮状态复位、按钮 loading 解除 */
+  faWd=setTimeout(function(){
+    if(token===faRound&&faBusy){
+      try{faSettle(token,"watchdog")}
+      catch(e){faBusy=false;faDone=true;try{$("btnSync").classList.remove("loading")}catch(_){}}
+    }
+  },60000);
+  return Promise.all([pTx,pY10,pY2,pHS,pUJ,pCA,pAU,pNZ,pBOC,pSGE,pG60,pUC,pSOFR,pHY,pLC,pAL,pBTC,pETH])
+    .then(function(){if(token===faRound)faSettle(token,"done")})
+    .catch(function(){if(token===faRound)faSettle(token,"error")});
+}
+
+/* ============ 历史走势弹层 · 多源数据链路 ============ */
+/* V2.3：新浪（全球期货/美股/外汇全量日K）→ 腾讯（含指数分段拼接长历史）→ 东财 push2his → 降级直链
+   实测：新浪/腾讯国内直连稳定（file:// script注入即可）；东财 push2his 偶发整段瞬断（家庭宽带通常可达），作中段兜底；
+   各源按 srcs 依序尝试，全部失败降级为直链跳转 */
+var snSeq=0;
+function loadVar(url,varName,timeout){
+  timeout=timeout||15000;
+  return new Promise(function(resolve,reject){
+    var s=document.createElement("script");
+    var timer=setTimeout(function(){cleanup();reject(new Error("timeout"))},timeout);
+    function cleanup(){
+      if(s.parentNode)s.parentNode.removeChild(s);
+      try{delete window[varName]}catch(e){window[varName]=undefined}
+    }
+    s.onload=function(){
+      clearTimeout(timer);
+      var v=window[varName];
+      cleanup();
+      if(v===undefined||v===null){reject(new Error("empty"));return}
+      resolve(v);
+    };
+    s.onerror=function(){clearTimeout(timer);cleanup();reject(new Error("network"))};
+    s.src=url;
+    document.head.appendChild(s);
+  });
+}
+function sj(x){var f=parseFloat(x);return isFinite(f)?f:NaN}
+/* 新浪·全球期货主力连续 全量日K（GC金/CL WTI/OIL布油/HG铜），行 {date,close,...} */
+function sinaFutK(sym){
+  var vn="__snf_"+(snSeq++);
+  return loadVar("https://stock2.finance.sina.com.cn/futures/api/jsonp.php/var%20"+vn+"=/GlobalFuturesService.getGlobalFuturesDailyKLine?symbol="+sym,vn)
+    .then(function(arr){
+      if(!arr||!arr.length)throw new Error("empty");
+      var pts=arr.map(function(r){return {d:r.date,v:sj(r.close)}})
+                 .filter(function(p){return p.d&&isFinite(p.v)&&p.v>0});
+      if(pts.length<5)throw new Error("few");
+      return pts;
+    });
+}
+/* 新浪·美股ETF 全量日K（HYG/TLT），行 {d,c,...} */
+function sinaUsK(sym){
+  var vn="__snu_"+(snSeq++);
+  return loadVar("https://stock.finance.sina.com.cn/usstock/api/jsonp.php/var%20"+vn+"=/US_MinKService.getDailyK?symbol="+sym,vn)
+    .then(function(arr){
+      if(!arr||!arr.length)throw new Error("empty");
+      var pts=arr.map(function(r){return {d:r.d,v:sj(r.c)}})
+                 .filter(function(p){return p.d&&isFinite(p.v)&&p.v>0});
+      if(pts.length<5)throw new Error("few");
+      return pts;
+    });
+}
+/* 新浪·外汇 全量日K（DINIW=美元指数），返回单字符串：行以|分隔，字段 日期,开,高,低,收 */
+function sinaFxK(sym){
+  var vn="__snx_"+(snSeq++);
+  return loadVar("https://vip.stock.finance.sina.com.cn/forex/api/jsonp.php/var%20"+vn+"=/NewForexService.getDayKLine?symbol="+sym,vn)
+    .then(function(str){
+      if(typeof str!=="string")throw new Error("shape");
+      var pts=str.split("|").map(function(row){
+          var f=row.split(",");
+          return {d:f[0],v:sj(f[4])};
+        }).filter(function(p){return /^\d{4}-\d{2}-\d{2}$/.test(p.d)&&isFinite(p.v)&&p.v>0});
+      if(pts.length<5)throw new Error("few");
+      return pts;
+    });
+}
+/* V2.9 新浪·上期所沪金主连 AU0 全量日K（元/克·期货口径，与SGE现货Au99.99存在基差，仅兜底） */
+function sinaAU0K(){
+  var vn="__sau_"+(snSeq++);
+  return loadVar("https://stock2.finance.sina.com.cn/futures/api/jsonp.php/var%20"+vn+"=/InnerFuturesNewService.getDailyKLine?symbol=AU0",vn)
+    .then(function(arr){
+      if(!arr||!arr.length)throw new Error("empty");
+      var pts=arr.map(function(r){return {d:r.d,v:sj(r.c)}})
+                 .filter(function(p){return p.d&&isFinite(p.v)&&p.v>0});
+      if(pts.length<5)throw new Error("few");
+      return pts;
+    });
+}
+/* V2.17 新浪·广期所碳酸锂主连 LC0 全量日K（元/吨·期货主连口径，2023-07-21 上市起·实测810根可用，历史弹层兜底） */
+function sinaLC0K(){
+  var vn="__slc_"+(snSeq++);
+  return loadVar("https://stock2.finance.sina.com.cn/futures/api/jsonp.php/var%20"+vn+"=/InnerFuturesNewService.getDailyKLine?symbol=LC0",vn)
+    .then(function(arr){
+      if(!arr||!arr.length)throw new Error("empty");
+      var pts=arr.map(function(r){return {d:r.d,v:sj(r.c)}})
+                 .filter(function(p){return p.d&&isFinite(p.v)&&p.v>0});
+      if(pts.length<5)throw new Error("few");
+      return pts;
+    });
+}
+/* V2.19 新浪·上期所沪铝主连 AL0 全量日K（元/吨·期货主连口径，2005-01 起·实测5,328根可用，历史弹层兜底） */
+function sinaAL0K(){
+  var vn="__sal_"+(snSeq++);
+  return loadVar("https://stock2.finance.sina.com.cn/futures/api/jsonp.php/var%20"+vn+"=/InnerFuturesNewService.getDailyKLine?symbol=AL0",vn)
+    .then(function(arr){
+      if(!arr||!arr.length)throw new Error("empty");
+      var pts=arr.map(function(r){return {d:r.d,v:sj(r.c)}})
+                 .filter(function(p){return p.d&&isFinite(p.v)&&p.v>0});
+      if(pts.length<5)throw new Error("few");
+      return pts;
+    });
+}
+/* 腾讯·美股日K（usTLT.OQ），行 [date,open,close,high,low,...] */
+function txUsK(code){
+  var vn="__txk_"+(snSeq++);
+  return loadVar("https://web.ifzq.gtimg.cn/appstock/app/usfqkline/get?param="+encodeURIComponent(code)+",day,,,320,qfq&_var="+vn,vn)
+    .then(function(j){
+      var node=j&&j.data&&j.data[code];
+      if(!node)throw new Error("empty");
+      var arr=node.qfqday||node.day||[];
+      var pts=arr.map(function(r){return {d:r[0],v:sj(r[2])}})
+                 .filter(function(p){return p.d&&isFinite(p.v)&&p.v>0});
+      if(pts.length<5)throw new Error("few");
+      return pts;
+    });
+}
+/* 腾讯·分段拼接日K：带日期区间逐段拉取（段间允许重叠，去重合并）——用于拉长指数历史
+   ⚠ 实测腾讯接口单次返回上限：A股/指数 ~640根、美股 ~704根（与请求count无关），
+   故每段跨度必须 ≤2年（约490-505根），否则段首数据会被静默截断 */
+function txSegK(code,segs){
+  var base=(code.indexOf("us")===0)
+    ?"https://web.ifzq.gtimg.cn/appstock/app/usfqkline/get?param="
+    :"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=";
+  var chain=Promise.resolve([]);
+  segs.forEach(function(sg,i){
+    chain=chain.then(function(acc){
+      var vn="__txs_"+(snSeq++);
+      /* 末段用纯count形式（带日期区间的形式在A股端会少当日盘中bar） */
+      var body=(i===segs.length-1)
+        ?(encodeURIComponent(code)+",day,,,1000,qfq")
+        :(encodeURIComponent(code)+",day,"+sg[0]+","+sg[1]+",1000,qfq");
+      return loadVar(base+body+"&_var="+vn,vn)
+        .then(function(j){
+          var node=j&&j.data&&j.data[code];
+          var arr=(node&&(node.qfqday||node.day))||[];
+          arr.forEach(function(r){acc.push({d:r[0],v:sj(r[2])})});
+          return acc;
+        });
+    });
+  });
+  return chain.then(function(acc){
+    var pts=acc.filter(function(p){return p.d&&isFinite(p.v)&&p.v>0});
+    if(pts.length<5)throw new Error("few");
+    pts.sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:0});
+    var out=[pts[0]];
+    for(var i=1;i<pts.length;i++)if(pts[i].d!==pts[i-1].d)out.push(pts[i]);
+    return out;
+  });
+}
+/* 价格类品种历史配置：srcs 依序尝试（新浪全量历史约2.5k-7.7k根，点击时按需拉取+会话内缓存） */
+var HIST_API={
+  hyoas:{title:"信用利差 HY OAS · 历史走势（1996-12 起）",unit:"%",dec:2,color:"#f97316",line:4.5,
+    sub:"⚠ 口径提示：ICE BofA 美国高收益债期权调整利差（FRED 序列 BAMLH0A0HYM2）；FRED 不开放浏览器跨域授权，历史数据经公开 CORS 代理转发拉取（源数据仍为 FRED 原始 CSV），代理不可达时降级直链；虚线为历史中位数 4.5% 参考线",
+    srcs:[["FRED·BAMLH0A0HYM2 全序列（经CORS代理转发）",function(){return fredCsvHist("BAMLH0A0HYM2")}]]},
+  sofr:{title:"回购利率 SOFR · 历史走势",unit:"%",dec:2,color:"#2dd4bf",line:4.00,
+    sub:"⚠ 口径提示：纽约联储担保隔夜融资利率；主源为纽约联储官方 API（近一年），兜底 FRED SOFR 全序列经 CORS 代理转发（2018-04 起）；虚线为 FOMC 目标区间上限 4.00%",
+    srcs:[["纽约联储官方API·近一年",function(){return nyFedSofrHist(365)}],
+          ["FRED·SOFR 全序列（经CORS代理转发）",function(){return fredCsvHist("SOFR")}]]},
+  gold:{title:"上金所黄金 Au99.99 · 历史走势",unit:"元/克",dec:2,color:"#f5b942",
+    sub:"⚠ 口径提示：本弹层为上海黄金交易所 Au99.99 现货日K（元/克）；兜底源为上期所沪金主连日K（期货口径，与现货存在基差）——东财SGE直连主源 → 新浪沪金主连兜底",
+    srcs:[["东方财富·SGE Au99.99 历史日K",function(){return emKlineR("118.AU9999","20160101",9999,2)}],
+          ["新浪财经·上期所沪金主连日K（期货口径兜底）",function(){return sinaAU0K()}]]},
+  y10:{title:"10年期美债收益率 · 历史走势",unit:"%",dec:2,color:"#5aa2ff",
+    srcs:[["东方财富·历史K线",function(){return emKlineR("171.US10Y",begStr(900),900,2)}]]},
+  dxy:{title:"美元指数 · 历史走势",unit:"点位",dec:2,color:"#22d3ee",
+    srcs:[["新浪财经·外汇历史（DXY指数日K，1985年起）",function(){return sinaFxK("DINIW")}],
+          ["东方财富·历史K线",function(){return emKlineR("100.UDI",begStr(900),900,1)}]]},
+  oil:{title:"布伦特原油 · 历史走势",unit:"美元/桶",dec:2,color:"#ff9f5d",
+    srcs:[["新浪财经·全球期货主力连续（全量日K）",function(){return sinaFutK("OIL")}],
+          ["东方财富·历史K线",function(){return emKlineR("112.B00Y",begStr(900),900,1)}]]},
+  cu:{title:"COMEX 铜「铜博士」· 历史走势",unit:"美分/磅",dec:1,color:"#e8a87c",
+    srcs:[["新浪财经·全球期货主力连续（全量日K）",function(){return sinaFutK("HG")}],
+          ["东方财富·历史K线",function(){return emKlineR("101.HG00Y",begStr(900),900,1)}]]},
+  li:{title:"广期所碳酸锂主连 · 历史走势",unit:"元/吨",dec:0,color:"#4ade80",
+    sub:"⚠ 口径提示：主源为东财碳酸锂主连日K（225.lcm·随主力月自动滚动，合约切换日前后存在基差跳空，看趋势形态为主）；兜底为新浪 InnerFutures 碳酸锂主连 LC0 全量日K（同为期货主连口径，2023-07-21 上市起）",
+    srcs:[["东方财富·碳酸锂主连历史日K（2023-07-21上市起全量）",function(){return emKlineR("225.lcm","20230701",9999,2)}],
+          ["新浪财经·碳酸锂主连LC0日K（兜底）",function(){return sinaLC0K()}]]},
+  al:{title:"上期所沪铝主连 · 历史走势",unit:"元/吨",dec:0,color:"#9fb8d8",
+    sub:"⚠ 口径提示：主源为东财沪铝主连日K（113.alm·随主力月自动滚动，合约切换日前后存在基差跳空，看趋势形态为主）；兜底为新浪 InnerFutures 沪铝主连 AL0 全量日K（同为期货主连口径，2005-01 起）",
+    srcs:[["东方财富·沪铝主连历史日K",function(){return emKlineR("113.alm","20050101",9999,2)}],
+          ["新浪财经·沪铝主连AL0日K（兜底）",function(){return sinaAL0K()}]]},
+  btc:{title:"比特币 BTC · 历史走势",unit:"美元",dec:0,color:"#f7931a",
+    sub:"⚠ 口径提示：主源为新浪财经全球期货 BTC 全量日K（2017-12-18 起·美元口径·当日盘中滚动更新）；兜底为 Gate.io BTC/USDT 现货日K（UTC日界·分段拼接·2017-12 起）——两源平台/时界略异，趋势形态一致",
+    srcs:[["新浪财经·全球期货BTC全量日K（2017-12-18起）",function(){return sinaFutK("BTC")}],
+          ["Gate.io·BTC/USDT现货日K（分段拼接）",function(){return gateSegK("BTC_USDT",K_GATE_SEGS)}]]},
+  eth:{title:"以太坊 ETH · 历史走势",unit:"美元",dec:0,color:"#627eea",
+    sub:"⚠ 口径提示：新浪全球期货无ETH（实测返回null·如实弃用）；主源为 Gate.io ETH/USDT 现货日K（UTC日界·分段拼接·2017-12-01 起·末根为当日未收盘价）",
+    srcs:[["Gate.io·ETH/USDT现货日K（分段拼接·2017-12起）",function(){return gateSegK("ETH_USDT",K_GATE_SEGS)}]]},
+  y2:{title:"美债 2Y 收益率 · 历史走势",unit:"%",dec:2,color:"#7da7ff",
+    srcs:[["东方财富·历史K线",function(){return emKlineR("171.US2Y",begStr(900),900,2)}]]},
+  hyg:{title:"HYG 高收益债ETF · 历史走势",unit:"美元",dec:2,color:"#c084fc",
+    srcs:[["新浪财经·美股日K（全量）",function(){return sinaUsK("HYG")}],
+          ["东方财富·历史K线",function(){return emKlineR("107.HYG",begStr(900),900,1)}]]},
+  move:{title:"TLT（MOVE代理）· 历史走势",unit:"美元",dec:2,color:"#64d2c8",
+    srcs:[["新浪财经·美股日K（全量）",function(){return sinaUsK("TLT")}],
+          ["腾讯财经·美股（近320个交易日）",function(){return txUsK("usTLT.OQ")}]]},
+  cl:{title:"WTI 原油 · 历史走势",unit:"美元/桶",dec:2,color:"#ff7f50",
+    srcs:[["新浪财经·全球期货主力连续（全量日K，1996年起）",function(){return sinaFutK("CL")}],
+          ["东方财富·历史K线",function(){return emKlineR("102.CL00Y",begStr(900),900,1)}]]},
+  hs300:{title:"沪深300 · 历史走势",unit:"点位",dec:2,color:"#f472b6",
+    note:"；A股大盘风向标，历史自2005年上市以来全量",
+    srcs:[["东方财富·历史K线（2005年上市以来全量）",function(){return emKlineR("1.000300","20050101",9999,2)}],
+          ["腾讯财经·分段拼接（2005年以来全量，按≤2年分段防截断）",function(){return txSegK("sh000300",[["2005-01-01","2006-12-31"],["2007-01-01","2008-12-31"],["2009-01-01","2010-12-31"],["2011-01-01","2012-12-31"],["2013-01-01","2014-12-31"],["2015-01-01","2016-12-31"],["2017-01-01","2018-12-31"],["2019-01-01","2020-12-31"],["2021-01-01","2022-12-31"],["2023-01-01","2024-12-31"],["2025-01-01","2099-12-31"]])}]]},
+  nasdaq:{title:"纳斯达克综合指数 · 历史走势",unit:"点位",dec:2,color:"#818cf8",
+    note:"；东财仅收录纳指100（NDX，口径不同），故综合指数历史用腾讯分段拼接（2007年以来约19年）",
+    srcs:[["腾讯财经·分段拼接（2007年以来约19年全量，按≤2年分段防截断）",function(){return txSegK("usIXIC",[["2007-01-01","2008-12-31"],["2009-01-01","2010-12-31"],["2011-01-01","2012-12-31"],["2013-01-01","2014-12-31"],["2015-01-01","2016-12-31"],["2017-01-01","2018-12-31"],["2019-01-01","2020-12-31"],["2021-01-01","2022-12-31"],["2023-01-01","2024-12-31"],["2025-01-01","2099-12-31"]])}]]},
+  usdjpy:{title:"美元兑日元 · 历史走势",unit:"日元",dec:2,color:"#38bdf8",
+    note:"；美日利差核心观测，历史自1982年以来全量",
+    srcs:[["新浪财经·外汇历史（USD/JPY全量日K，1982年以来）",function(){return sinaFxK("USDJPY")}],
+          ["东方财富·历史K线",function(){return emKlineR("119.USDJPY",begStr(900),900,1)}]]},
+  usdcny:{title:"美元兑人民币 · 历史走势（在岸即期口径）",unit:"人民币",dec:4,color:"#fb7185",
+    sub:"⚠ 口径提示：本弹层为美元兑人民币【在岸即期汇率】日K（新浪财经口径，1美元单位），与卡面「中国银行外汇牌价·卖出价」（100美元单位、含银行点差、通常较即期高约0.1%~0.4%）口径不同，仅作趋势形态参考",
+    note:"；在岸人民币官方即期汇率（USD/CNY），历史自1994年以来全量（东财兜底为离岸CNH口径）；口径与卡面中行卖出牌价不同，见弹层顶部提示",
+    srcs:[["新浪财经·外汇历史（USD/CNY全量日K，1994年以来）",function(){return sinaFxK("USDCNY")}],
+          ["新浪财经·外汇历史（离岸USD/CNH日K，2014年以来）",function(){return sinaFxK("USDCNH")}],
+          ["东方财富·历史K线（离岸CNH口径）",function(){return emKlineR("133.USDCNH",begStr(900),900,1)}]]},
+  audcny:{title:"澳元兑人民币 · 历史走势",unit:"人民币",dec:4,color:"#e879f9",
+    note:"；澳元兑人民币即期汇率，历史自2014年以来全量（东财兜底为离岸CNH口径）",
+    srcs:[["新浪财经·外汇历史（AUD/CNY全量日K，2014年以来）",function(){return sinaFxK("AUDCNY")}],
+          ["东方财富·历史K线（离岸CNH口径）",function(){return emKlineR("133.AUDCNH",begStr(900),900,1)}]]},
+  nzdcny:{title:"新元兑人民币 · 历史走势",unit:"人民币",dec:4,color:"#a3e635",
+    note:"；新西兰元兑人民币即期汇率，历史自2014年以来全量（东财兜底为离岸CNH口径）",
+    srcs:[["新浪财经·外汇历史（NZD/CNY全量日K，2014年以来）",function(){return sinaFxK("NZDCNY")}],
+          ["东方财富·历史K线（离岸CNH口径）",function(){return emKlineR("133.NZDCNH",begStr(900),900,1)}]]},
+  caj:{title:"春秋航空（601021）· 历史走势",unit:"元",dec:2,color:"#10b981",
+    note:"；2015年1月上市以来全量（前复权口径）",
+    srcs:[["东方财富·历史K线（2015年上市以来全量）",function(){return emKlineR("1.601021","20150101",9999,2)}],
+          ["腾讯财经·分段拼接（2015年上市以来全量，前复权，按≤2年分段防截断）",function(){return txSegK("sh601021",[["2015-01-01","2016-12-31"],["2017-01-01","2018-12-31"],["2019-01-01","2020-12-31"],["2021-01-01","2022-12-31"],["2023-01-01","2024-12-31"],["2025-01-01","2099-12-31"]])}]]}
+};
+/* 弹层内全部数据源失效时的降级直链 */
+var HIST_FALLBACK={
+  hyoas:[["FRED 官网·HY OAS 交互图","https://fred.stlouisfed.org/series/BAMLH0A0HYM2"],["FRED 原始CSV","https://fred.stlouisfed.org/graph/fredgraph.csv?id=BAMLH0A0HYM2"],["金十数据","https://www.jin10.com"]],
+  sofr:[["纽约联储·SOFR 官网","https://www.newyorkfed.org/markets/reference-rates/sofr"],["FRED·SOFR","https://fred.stlouisfed.org/series/SOFR"],["金十数据","https://www.jin10.com"]],
+  usdcny:[["英为财情·USD/CNY","https://cn.investing.com/currencies/usd-cny"],["东财·美元兑离岸人民币","https://quote.eastmoney.com/forex/USDCNH.html"],["金十数据","https://www.jin10.com"]],
+  gold:[["上金所·每日行情","https://www.sge.com.cn/sjzx/mrhq"],["英为财情·黄金","https://cn.investing.com/commodities/gold"],["金十数据","https://www.jin10.com"]],
+  y10:[["英为财情·10Y","https://cn.investing.com/rates-bonds/u.s.-10-year-bond-yield"],["东财·中美国债收益率","https://data.eastmoney.com/cjsj/zmgzsyl.html"]],
+  dxy:[["英为财情·美元指数","https://cn.investing.com/indices/usdollar"],["金十数据","https://www.jin10.com"]],
+  oil:[["英为财情·布伦特","https://cn.investing.com/commodities/brent-oil"],["东财·布伦特B00Y","https://quote.eastmoney.com/globalfuture/B00Y.html"]],
+  cl:[["英为财情·WTI原油","https://cn.investing.com/commodities/crude-oil"],["汇通财经·原油","https://oil.fx678.com/"]],
+  cu:[["英为财情·铜","https://cn.investing.com/commodities/copper"],["东财·COMEX铜HG00Y","https://quote.eastmoney.com/globalfuture/HG00Y.html"]],
+  li:[["东财·碳酸锂主连行情页","https://quote.eastmoney.com/qihuo/lcm.html"],["东财·主力月LC2701行情页","https://quote.eastmoney.com/qihuo/LC2701.html"],["广期所官网·每日行情","http://www.gfex.com.cn/"]],
+  al:[["东财·沪铝主连行情页","https://quote.eastmoney.com/qihuo/alm.html"],["东财·主力月AL2701行情页","https://quote.eastmoney.com/qihuo/AL2701.html"],["上期所官网·每日行情","https://www.shfe.com.cn/"]],
+  btc:[["英为财情·比特币","https://cn.investing.com/currencies/btc-usd"],["CoinGecko·比特币","https://www.coingecko.com/en/coins/bitcoin"],["金十数据","https://www.jin10.com"]],
+  eth:[["英为财情·以太坊","https://cn.investing.com/currencies/eth-usd"],["CoinGecko·以太坊","https://www.coingecko.com/en/coins/ethereum"],["金十数据","https://www.jin10.com"]],
+  y2:[["英为财情·美债2Y","https://cn.investing.com/rates-bonds/u.s.-2-year-bond-yield"],["东财·中美国债收益率","https://data.eastmoney.com/cjsj/zmgzsyl.html"]],
+  hyg:[["英为财情·HYG","https://cn.investing.com/search/?q=HYG"],["东财·美股HYG","https://quote.eastmoney.com/us/HYG.html"]],
+  move:[["英为财情·TLT","https://cn.investing.com/search/?q=TLT"],["英为财情·MOVE搜索","https://cn.investing.com/search/?q=MOVE"]],
+  hs300:[["东财·沪深300","https://quote.eastmoney.com/zs000300.html"],["新浪·沪深300","https://finance.sina.com.cn/realstock/company/sh000300/nc.shtml"],["中证指数官网","https://www.csindex.com.cn/"]],
+  nasdaq:[["英为财情·纳指","https://cn.investing.com/indices/nasdaq-composite"],["腾讯·纳斯达克","https://gu.qq.com/usIXIC/gp"],["东财·全球指数","https://quote.eastmoney.com/center/hszs.html"]],
+  usdjpy:[["英为财情·USD/JPY","https://cn.investing.com/currencies/usd-jpy"],["东财·美元兑日元","https://quote.eastmoney.com/forex/USDJPY.html"],["金十数据","https://www.jin10.com"]],
+  audcny:[["英为财情·AUD/CNY","https://cn.investing.com/currencies/aud-cny"],["东财·澳元兑人民币","https://quote.eastmoney.com/forex/AUDCNH.html"],["金十数据","https://www.jin10.com"]],
+  nzdcny:[["英为财情·NZD/CNY","https://cn.investing.com/currencies/nzd-cny"],["东财·新元兑人民币","https://quote.eastmoney.com/forex/NZDCNH.html"],["金十数据","https://www.jin10.com"]],
+  caj:[["东财·春秋航空","https://quote.eastmoney.com/sh601021.html"],["雪球·601021","https://xueqiu.com/S/SH601021"],["新浪·春秋航空","https://finance.sina.com.cn/realstock/company/sh601021/nc.shtml"]]
+};
+/* V2.18：原「月度宏观静态参考序列」STATIC（cpi/pce/nfp/ppi/ism/shrz/cnpmi 7 项）已随月频卡删除。
+   保留空对象 STATIC={} 以兼容 openChart/卡片点击等既有引用点（判空分支永假、零报错），属安全守卫、非数据兜底。 */
+var STATIC={
+};/* 归一化：静态序列以 [日期,数值] 数组书写，统一转为 {d,v} 对象供 drawSVG/renderSpark 使用 */
+Object.keys(STATIC).forEach(function(k){STATIC[k].pts=STATIC[k].pts.map(function(p){return {d:p[0],v:p[1]}})});
+
+/* 轻量内联 SVG 折线绘制（无外部依赖） */
+function drawSVG(container,pts,opts){
+  opts=opts||{};
+  var small=(window.innerWidth||960)<560;   /* 移动端：缩小viewBox使文字按物理像素渲染 */
+  var W=small?370:860,H=small?250:300,pl=small?46:52,pr=small?14:26,pt=small?18:22,pb=small?32:34;
+  var fs=small?10:11;
+  var vs=pts.map(function(p){return p.v});
+  var vmin=Math.min.apply(null,vs),vmax=Math.max.apply(null,vs);
+  if(opts.line!==undefined&&opts.line!==null){if(opts.line<vmin)vmin=opts.line;if(opts.line>vmax)vmax=opts.line}
+  var pad=(vmax-vmin)*0.12||(vmax*0.05)||1;
+  vmin-=pad;vmax+=pad;
+  function X(i){return pl+(W-pl-pr)*(pts.length===1?0.5:i/(pts.length-1))}
+  function Y(v){return pt+(H-pt-pb)*(1-(v-vmin)/(vmax-vmin))}
+  var path="",area="";
+  for(var i=0;i<pts.length;i++){
+    var cmd=(i===0?"M":"L")+X(i).toFixed(1)+" "+Y(pts[i].v).toFixed(1);
+    path+=cmd;
+    if(i===0)area+="M"+X(i).toFixed(1)+" "+(H-pb).toFixed(1)+" ";
+    area+="L"+X(i).toFixed(1)+" "+Y(pts[i].v).toFixed(1)+" ";
+    if(i===pts.length-1)area+="L"+X(i).toFixed(1)+" "+(H-pb).toFixed(1)+" Z";
+  }
+  var grid="",ticks=4;
+  for(var g2=0;g2<=ticks;g2++){
+    var gy=pt+(H-pt-pb)*g2/ticks;
+    var gv=vmax-(vmax-vmin)*g2/ticks;
+    grid+='<line x1="'+pl+'" y1="'+gy.toFixed(1)+'" x2="'+(W-pr)+'" y2="'+gy.toFixed(1)+'" stroke="rgba(255,255,255,.07)" stroke-width="1"/>'+
+          '<text x="'+(pl-8)+'" y="'+(gy+4).toFixed(1)+'" fill="#8b93a7" font-size="'+fs+'" text-anchor="end">'+fmt(gv,opts.dec!==undefined?opts.dec:2)+'</text>';
+  }
+  var lineEl="";
+  if(opts.line!==undefined&&opts.line!==null){
+    var ly=Y(opts.line);
+    lineEl='<line x1="'+pl+'" y1="'+ly.toFixed(1)+'" x2="'+(W-pr)+'" y2="'+ly.toFixed(1)+'" stroke="#ff5d5d" stroke-width="1.4" stroke-dasharray="7 5" opacity=".75"/>'+
+           '<text x="'+(W-pr-4)+'" y="'+(ly-6).toFixed(1)+'" fill="#ff9b9b" font-size="'+fs+'" text-anchor="end">红线 '+opts.line+'</text>';
+  }
+  var n=pts.length;
+  var last=pts[n-1],first=pts[0],mid=pts[Math.floor((n-1)/2)];
+  var lastX=X(n-1),lastY=Y(last.v);
+  var dot='<circle cx="'+lastX.toFixed(1)+'" cy="'+lastY.toFixed(1)+'" r="4.5" fill="'+opts.color+'"/>'+
+          '<circle cx="'+lastX.toFixed(1)+'" cy="'+lastY.toFixed(1)+'" r="8" fill="'+opts.color+'" opacity=".25"/>';
+  var xlabels='<text x="'+X(0).toFixed(1)+'" y="'+(H-10)+'" fill="#8b93a7" font-size="'+fs+'">'+first.d+'</text>'+
+              '<text x="'+X(Math.floor((n-1)/2)).toFixed(1)+'" y="'+(H-10)+'" fill="#8b93a7" font-size="'+fs+'" text-anchor="middle">'+mid.d+'</text>'+
+              '<text x="'+(W-pr)+'" y="'+(H-10)+'" fill="#8b93a7" font-size="'+fs+'" text-anchor="end">'+last.d+'</text>';
+  var lastLab='<text x="'+(lastX-8).toFixed(1)+'" y="'+(lastY-12).toFixed(1)+'" fill="'+opts.color+'" font-size="'+(small?12:13)+'" font-weight="700" text-anchor="end">'+fmt(last.v,opts.dec!==undefined?opts.dec:2)+'</text>';
+  var gid="g"+Math.floor(Math.random()*1e6);
+  container.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg" role="img">'+
+    '<defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1">'+
+    '<stop offset="0%" stop-color="'+opts.color+'" stop-opacity=".30"/><stop offset="100%" stop-color="'+opts.color+'" stop-opacity="0"/></linearGradient></defs>'+
+    grid+lineEl+
+    '<path d="'+area+'" fill="url(#'+gid+')"/>'+
+    '<path d="'+path+'" fill="none" stroke="'+opts.color+'" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>'+
+    dot+lastLab+xlabels+'</svg>';
+}
+/* 月度卡迷你走势 */
+function renderSpark(key){
+  var cfg=STATIC[key],el=$("spark-"+key);
+  if(!cfg||!el)return;
+  var W=300,H=60,pts=cfg.pts;
+  var vs=pts.map(function(p){return p.v});
+  var vmin=Math.min.apply(null,vs),vmax=Math.max.apply(null,vs);
+  var pad=(vmax-vmin)*0.18||0.5;vmin-=pad;vmax+=pad;
+  function X(i){return 6+(W-12)*(pts.length===1?0.5:i/(pts.length-1))}
+  function Y(v){return 6+(H-12)*(1-(v-vmin)/(vmax-vmin))}
+  var path="";
+  for(var i=0;i<pts.length;i++){path+=(i===0?"M":"L")+X(i).toFixed(1)+" "+Y(pts[i].v).toFixed(1)}
+  var last=pts[pts.length-1];
+  el.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg">'+
+    '<path d="'+path+'" fill="none" stroke="'+cfg.color+'" stroke-width="2" opacity=".85" stroke-linejoin="round" stroke-linecap="round"/>'+
+    '<circle cx="'+X(pts.length-1).toFixed(1)+'" cy="'+Y(last.v).toFixed(1)+'" r="3" fill="'+cfg.color+'"/>'+
+    '<text x="'+(W-4)+'" y="14" fill="#8b93a7" font-size="10" text-anchor="end">'+fmt(last.v,cfg.dec)+' '+cfg.unit+'</text></svg>';
+}
+var modal=$("modal"),mChart=$("mChart"),mFoot=$("mFoot");
+function closeModal(){modal.hidden=true}
+$("mClose").addEventListener("click",closeModal);
+modal.addEventListener("click",function(e){if(e.target===modal)closeModal()});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")closeModal()});
+function openLinks(links){
+  return links.map(function(l){
+    return '<a href="'+l[1]+'" target="_blank" rel="noopener noreferrer">'+l[0]+'</a>';
+  }).join("");
+}
+/* —— 弹层状态与区间切换（切换仅重绘不重新请求；数据为日收盘价；会话内缓存） —— */
+var HIST_CACHE={};
+var RANGES=[["5日",-5],["1月",30],["3月",90],["半年",180],["1年",365],["2年",730],["全部",0]];  /* V2.6：新增5日（近5根日K）；原「6月」更名「半年」（同为180天） */
+var curHist=null,openSeq=0;
+function slicePts(pts,days){
+  if(!days||pts.length<3)return pts;
+  if(days<0)return pts.slice(days);   /* V2.6：负值＝取近N根日K（5日视图） */
+  var t=pts[pts.length-1].d.split("-");
+  var dd=new Date(+t[0],+t[1]-1,+t[2]);
+  dd.setDate(dd.getDate()-days);
+  var cut=dd.getFullYear()+"-"+pad2(dd.getMonth()+1)+"-"+pad2(dd.getDate());
+  var out=pts.filter(function(p){return p.d>=cut});
+  return out.length>=2?out:pts.slice(-Math.min(30,pts.length));
+}
+function samplePts(pts,cap){
+  cap=cap||420;
+  if(pts.length<=cap)return pts;
+  var stride=Math.ceil(pts.length/cap),out=[];
+  for(var i=0;i<pts.length;i+=stride)out.push(pts[i]);
+  var lastPt=pts[pts.length-1];
+  if(out[out.length-1]!==lastPt)out.push(lastPt);
+  return out;
+}
+function renderRangeBtns(){
+  var el=$("mRange");
+  el.innerHTML=RANGES.map(function(r,i){
+    return '<a href="javascript:void(0)" data-i="'+i+'"'+(i===curHist.range?' class="on"':'')+'>'+r[0]+'</a>';
+  }).join("");
+  Array.prototype.forEach.call(el.querySelectorAll("a"),function(a){
+    a.addEventListener("click",function(){curHist.range=+a.getAttribute("data-i");histDraw()});
+  });
+}
+function histDraw(){
+  var h=curHist,cfg=h.cfg;
+  var sliced=slicePts(h.pts,RANGES[h.range][1]);
+  var drawn=samplePts(sliced);
+  drawSVG(mChart,drawn,{color:cfg.color,dec:cfg.dec,line:(cfg.line!==undefined&&cfg.line!==null)?cfg.line:null});   /* V2.14：流动性卡支持阈值参考虚线 */
+  renderRangeBtns();
+  mFoot.innerHTML="时间范围 <b>"+sliced[0].d+" ~ "+sliced[sliced.length-1].d+"</b>（"+sliced.length+" 个交易日"+
+    (drawn.length<sliced.length?"，长区间抽稀为 "+drawn.length+" 点":"")+"）｜ 最新 <b>"+
+    fmt(sliced[sliced.length-1].v,cfg.dec)+" "+cfg.unit+"</b>（"+sliced[sliced.length-1].d+"）｜ 数据源："+h.src+(cfg.note||"");
+}
+function trySrcs(srcs,i){
+  if(i>=srcs.length)return Promise.reject(new Error("all-failed"));
+  return srcs[i][1]().then(function(pts){
+    if(!pts||pts.length<5)throw new Error("few");
+    return {pts:pts,src:srcs[i][0]};
+  }).catch(function(){return trySrcs(srcs,i+1)});
+}
+function openChart(key){
+  var subEl=$("mSub");
+  if(HIST_API[key]){
+    var cfg=HIST_API[key];
+    var myseq=++openSeq;
+    $("mTitle").textContent=cfg.title;
+    subEl.textContent=cfg.sub||"自动拉取日收盘价绘制 · 弹层内可切换时间区间 · 多数据源自动切换，全部失效时降级为直链";
+    mChart.innerHTML='<div class="nodata">⏳ 正在拉取历史数据…</div>';
+    $("mRange").hidden=true;
+    mFoot.innerHTML="";
+    modal.hidden=false;
+    var cached=HIST_CACHE[key];
+    var p=cached?Promise.resolve(cached):trySrcs(cfg.srcs,0);
+    p.then(function(r){
+      if(myseq!==openSeq)return;
+      HIST_CACHE[key]=r;
+      curHist={key:key,cfg:cfg,pts:r.pts,src:r.src,range:3};   /* 默认展示近半年（180天） */
+      $("mRange").hidden=false;
+      histDraw();
+      /* V2.20：52周区间运行时刷新——弹层日K成功即按最新全量日K补算 WEEK52[key]（近250根收盘价）
+         并幂等重放各卡 meta 渲染；构建时缺省卡（caj/hyoas）在此自动补上，绝不静默套旧值 */
+      try{w52Update(key,r.pts)}catch(e){}
+    }).catch(function(){
+      if(myseq!==openSeq)return;
+      $("mRange").hidden=true;
+      mChart.innerHTML='<div class="nodata"><div class="big">📡</div>全部历史数据源拉取失败（接口限频/网络受限）<br>请稍后重试，或点下方直链查看完整走势图</div>'+
+        '<div class="mlinks">'+openLinks(HIST_FALLBACK[key]||[["英为财情","https://cn.investing.com"],["东方财富","https://www.eastmoney.com"]])+'</div>';
+      mFoot.innerHTML="";
+    });
+    return;
+  }
+  if(STATIC[key]){
+    var sc=STATIC[key],lp=sc.pts[sc.pts.length-1];
+    $("mTitle").textContent=sc.title;
+    subEl.textContent="内置近2-3年关键节点静态参考序列 · 非实时 · 数值口径以官方发布为准";
+    $("mRange").hidden=true;
+    drawSVG(mChart,sc.pts,{color:sc.color,dec:sc.dec,line:sc.line});
+    mFoot.innerHTML="时间范围 <b>"+sc.pts[0].d+" ~ "+lp.d+"</b>（"+sc.pts.length+" 个关键节点）｜ 最新 <b>"+
+      fmt(lp.v,sc.dec)+" "+sc.unit+"</b>（"+lp.d+"）｜ 数据源：内置静态序列（金十/英为财情/官方口径整理）";
+    modal.hidden=false;
+    return;
+  }
+}
+/* 点击「📈 历史」或卡片空白处打开历史弹层（点卡内跳转链接除外） */
+Array.prototype.forEach.call(document.querySelectorAll("a.chart"),function(a){
+  a.addEventListener("click",function(ev){ev.stopPropagation();openChart(a.getAttribute("data-key"))});
+});
+Array.prototype.forEach.call(document.querySelectorAll(".card"),function(card){
+  card.addEventListener("click",function(ev){
+    if(ev.target&&ev.target.closest&&ev.target.closest("a"))return;
+    var id=card.id||"";
+    if(id.indexOf("card-")!==0)return;
+    var key=id.slice(5);
+    if(HIST_API[key]||STATIC[key])openChart(key);
+  });
+});
+
+
+/* ============ V2.10 顶部Tab切换 + ⭐自选股专区（腾讯主源→东财兜底 · localStorage持久化） ============ */
+var LS_WATCH="gxkWatch",LS_TAB="gxkTab";
+function lsGet(k){try{return window.localStorage.getItem(k)}catch(e){return null}}
+function lsSet(k,v){try{window.localStorage.setItem(k,v)}catch(e){}}
+function escHTML(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+/* 6位代码 → 交易所归属（60沪主板 68科创板 00深主板 30创业板 8/4/92北交所·92为920新段、8/4含旧号） */
+function wExch(code){
+  if(!/^\d{6}$/.test(code))return null;
+  if(code.indexOf("60")===0)return{tx:"sh",em:"1.",page:"https://quote.eastmoney.com/sh",label:"沪主板"};
+  if(code.indexOf("68")===0)return{tx:"sh",em:"1.",page:"https://quote.eastmoney.com/sh",label:"科创板"};
+  if(code.indexOf("00")===0)return{tx:"sz",em:"0.",page:"https://quote.eastmoney.com/sz",label:"深主板"};
+  if(code.indexOf("30")===0)return{tx:"sz",em:"0.",page:"https://quote.eastmoney.com/sz",label:"创业板"};
+  if(/^(?:8|4|92)/.test(code))return{tx:"bj",em:"0.",page:"https://quote.eastmoney.com/bj/",label:"北交所"};
+  return null;
+}
+var W_COLORS=["#f472b6","#818cf8","#38bdf8","#10b981","#f5b942","#22d3ee","#e879f9","#ff9f5d","#a3e635","#c084fc"];
+var W_TX_SEGS=[["2015-01-01","2016-12-31"],["2017-01-01","2018-12-31"],["2019-01-01","2020-12-31"],["2021-01-01","2022-12-31"],["2023-01-01","2024-12-31"],["2025-01-01","2099-12-31"]];
+var WATCH={list:[],snap:{},lastFetch:0,fetching:false};   /* list:[{c代码,n名称}] snap:{code→最近行情快照} */
+var W_LIVE={};   /* 本会话内实时拉到行情的代码（重开页面后须重拉才恢复「实时」标记） */
+
+/* ---------- 持久化（file://下localStorage可用，异常静默降级不阻塞页面） ---------- */
+function wSave(){lsSet(LS_WATCH,JSON.stringify({list:WATCH.list,snap:WATCH.snap}));hashWrite()}   /* V2.11：双保险——保存本机localStorage的同时同步URL hash（书签地址实时保鲜） */
+function wLoad(){
+  var raw=lsGet(LS_WATCH);
+  if(!raw)return;
+  try{
+    var j=JSON.parse(raw);
+    if(j&&j.list&&j.list.length){
+      var seen={},list=[];
+      j.list.forEach(function(x){
+        var c=x?String(x.c):"";
+        if(/^\d{6}$/.test(c)&&!seen[c]){seen[c]=1;list.push({c:c,n:String(x.n||"").slice(0,24)})}
+      });
+      WATCH.list=list.slice(0,50);
+      if(j.snap&&typeof j.snap==="object"){
+        WATCH.snap=j.snap;
+        Object.keys(WATCH.snap).forEach(function(k){
+          if(!WATCH.list.some(function(x){return x.c===k}))delete WATCH.snap[k];
+        });
+      }
+    }
+  }catch(e){}
+}
+
+/* ---------- 输入行提示条（ok绿/err橙红，6秒自动消隐） ---------- */
+var wMsgTimer=0;
+function wMsg(txt,cls){
+  var el=$("wMsg");
+  el.textContent=txt||"";
+  el.className=cls||"";
+  if(wMsgTimer)clearTimeout(wMsgTimer);
+  if(txt)wMsgTimer=setTimeout(function(){el.textContent="";el.className=""},6000);
+}
+
+/* ---------- 腾讯行情批量拉取（GBK script注入，与宏观区同链路）
+   A股字段实测：[1]名称 [3]现价 [4]昨收 [30]时间YYYYMMDDHHMMSS [31]涨跌 [32]涨跌幅% [33]最高 [34]最低 [36]量(手) [37]额(万元)
+   代码不存在时 v_xxx 变量不出现在响应中→跳过（交东财兜底；两者皆空即判定「代码不存在」） */
+function wTx(symbols){
+  return loadScript("https://qt.gtimg.cn/q="+symbols.join(",")+"&r="+Date.now(),"GBK",9000)
+    .then(function(){
+      var out={};
+      symbols.forEach(function(sym){
+        var v=window["v_"+sym];
+        if(typeof v!=="string"||!v)return;
+        var f=v.split("~");
+        var p=parseFloat(f[3]);
+        if(!isFinite(p)||p<=0)return;
+        var prev=parseFloat(f[4]),chg=parseFloat(f[31]),pct=parseFloat(f[32]);
+        if(!isFinite(chg)&&isFinite(prev))chg=p-prev;
+        if(!isFinite(pct)&&isFinite(prev)&&prev>0)pct=chg/prev*100;
+        var tm=(f[30]&&f[30].length>=12)?(f[30].slice(4,6)+"-"+f[30].slice(6,8)+" "+f[30].slice(8,10)+":"+f[30].slice(10,12)):null;
+        out[sym.slice(2)]={n:f[1]||"",p:p,prev:isFinite(prev)?prev:null,
+          chg:isFinite(chg)?chg:null,pct:isFinite(pct)?pct:null,
+          high:parseFloat(f[33]),low:parseFloat(f[34]),vol:parseFloat(f[36]),amt:parseFloat(f[37]),
+          time:tm,ts:txStamp(tm),
+          src:"实时 · "+(tm||"—")+" · 腾讯行情"};
+      });
+      return out;
+    });
+}
+/* 东方财富兜底（个股口径；北交所仅920新段——43/83旧号东财已换号，兜底不中则保留腾讯源结果/快照） */
+function wEm(code,tries){
+  var ex=wExch(code);
+  return emQuoteR(ex.em+code,tries||3).then(function(d){
+    var p=sj(d.f43);
+    var chg=sj(d.f169),pct=sj(d.f170),prev=sj(d.f60);
+    if(!isFinite(chg)&&isFinite(prev))chg=p-prev;
+    if(!isFinite(pct)&&isFinite(prev)&&prev>0)pct=(p-prev)/prev*100;
+    return {n:d.f58||"",p:p,prev:isFinite(prev)?prev:null,
+      chg:isFinite(chg)?chg:null,pct:isFinite(pct)?pct:null,
+      high:sj(d.f44),low:sj(d.f45),vol:NaN,amt:NaN,
+      time:tsToHM(d.f86)||null,ts:(isNum(d.f86)?d.f86*1000:null),
+      src:"实时 · "+(tsToHM(d.f86)||"—")+" · 东方财富（兜底）"};
+  });
+}
+
+/* ---------- 历史弹层动态注册（复用宏观区 openChart/HIST_API/弹层机制） ---------- */
+function wName(code){
+  var hit=WATCH.list.filter(function(x){return x.c===code})[0];
+  return (WATCH.snap[code]&&WATCH.snap[code].n)||(hit&&hit.n)||code;
+}
+function wIdx(code){
+  for(var i=0;i<WATCH.list.length;i++)if(WATCH.list[i].c===code)return i;
+  return 0;
+}
+function wRegister(code){
+  var ex=wExch(code);
+  if(!ex)return;
+  var key="w"+code,nm=wName(code);
+  HIST_API[key]={
+    title:nm+"（"+code+"）· 历史走势",unit:"元",dec:2,color:W_COLORS[wIdx(code)%W_COLORS.length],
+    sub:"自选股历史走势 · 东方财富全量日K（不复权口径）→ 腾讯分段拼接（前复权）兜底；两源复权口径略有差异，趋势形态一致",
+    srcs:[["东方财富·历史K线（上市以来全量）",function(){return emKlineR(ex.em+code,"19900101",9999,2)}],
+          ["腾讯财经·分段拼接（2015年以来，前复权，按≤2年分段防截断）",function(){return txSegK(ex.tx+code,W_TX_SEGS)}]]
+  };
+  HIST_FALLBACK[key]=[["东财·"+escHTML(nm)+"行情页",ex.page+code+".html"],
+                      ["腾讯·"+escHTML(nm)+"行情页","https://gu.qq.com/"+ex.tx+code+"/gp"]];
+}
+
+/* ---------- 卡片渲染 ---------- */
+function wCardHTML(x,i){
+  var code=x.c,ex=wExch(code)||{tx:"sh",em:"1.",page:"https://quote.eastmoney.com/sh",label:"—"};
+  var q=WATCH.snap[code]||null;
+  var live=!!W_LIVE[code];
+  var nm=x.n||((q&&q.n)||"（名称待拉取）");
+  var num=(q&&isNum(q.p))?fmt(q.p,2):"—";
+  var chgHtml="";
+  if(q&&(isNum(q.chg)||isNum(q.pct))){
+    var d=isNum(q.chg)?q.chg:0,pc=isNum(q.pct)?q.pct:0;
+    var up=d>0||pc>0,dn=d<0||pc<0;
+    var a=isNum(q.chg)?((up?"▲ ":dn?"▼ ":"")+(dn?fmt(-d,2):fmt(d,2))):"";
+    var b=isNum(q.pct)?"（"+(up?"+":dn?"-":"")+fmt(Math.abs(pc),2)+"%）":"";
+    chgHtml='<div class="chg '+(up?"up":dn?"down":"flat")+'">'+((a&&b)?a+" "+b:(a||b||"持平"))+"</div>";
+  }else chgHtml='<div class="chg flat">—</div>';
+  var meta="—";
+  if(q){
+    if(q.vol===0&&(!isNum(q.high)||q.high<=0)&&(!isNum(q.low)||q.low<=0)&&isNum(q.prev)&&q.prev>0){
+      meta="今日停牌或无成交 · 昨收 <b>"+fmt(q.prev,2)+"</b> 元";
+    }else{
+      var rng=(isNum(q.high)&&isNum(q.low)&&q.high>=q.low&&q.high>0)
+        ?("日内 <b>"+fmt(q.low,2)+" ~ "+fmt(q.high,2)+"</b>"):"";
+      var amt=(isNum(q.amt)&&q.amt>0)?((rng?" ｜ ":"")+"成交额 <b>"+fmt(q.amt/10000,2)+"亿</b> 元"):"";
+      meta=(rng+amt)||((isNum(q.prev)&&q.prev>0)?("昨收 <b>"+fmt(q.prev,2)+"</b> 元 ｜ "+ex.label):"—");
+    }
+  }
+  var freshHtml=(q&&isNum(q.ts)&&relAge(q.ts))?("数据更新：<b>"+relAge(q.ts)+"</b>"):"数据更新：—";
+  var srcTxt=(q?((q.src||"—")):"等待拉取 · 点「⟳ 刷新自选」");
+  if(q&&!live)srcTxt="快照 · "+(q.time||"—")+" · 上次会话缓存（点⟳刷新取实时）";
+  return '<section class="card" id="w-'+code+'" style="--accent:'+W_COLORS[i%W_COLORS.length]+'">'+
+    '<div class="chead"><span class="dot'+(live?" live":(q?" snap":""))+'"></span>'+
+    '<span class="cname">'+escHTML(nm)+'<span class="ccode">'+code+' · '+ex.label+'</span></span>'+
+    '<span class="freq">实时</span>'+
+    '<span class="badge'+(live?" live":(q?" snap":""))+'">'+(live?"实时":(q?"快照":"待拉取"))+'</span></div>'+
+    '<div class="value"><span class="num">'+num+'</span><span class="unit">元</span></div>'+
+    chgHtml+
+    '<div class="meta">'+meta+'</div>'+
+    '<div class="fresh"><span class="fclk">🕐</span>'+freshHtml+'</div>'+
+    '<div class="src">'+escHTML(srcTxt)+'</div>'+
+    '<div class="links">'+
+      '<a class="chart" data-key="w'+code+'" href="javascript:void(0)">📈 历史</a>'+
+      '<a class="hot" href="'+ex.page+code+'.html" target="_blank" rel="noopener noreferrer">东财·行情页</a>'+
+      '<a href="https://gu.qq.com/'+ex.tx+code+'/gp" target="_blank" rel="noopener noreferrer">腾讯·行情页</a>'+
+    '</div>'+
+    '<button class="wdel" data-code="'+code+'" title="移出自选">✕</button>'+
+  '</section>';
+}
+function wRender(){
+  var grid=$("wGrid");
+  if(!WATCH.list.length){
+    grid.innerHTML='<div class="wempty"><div class="big">⭐</div>暂无自选股<br>在上方输入框输入 6 位 A 股代码（如 600519 / 000001 / 300750 / 688981 / 920002），回车或点「＋ 添加」生成自选行情卡<br>列表自动保存在本机浏览器，下次打开本页自动恢复</div>';
+    return;
+  }
+  grid.innerHTML=WATCH.list.map(function(x,i){return wCardHTML(x,i)}).join("");
+}
+
+/* ---------- 时效标注（复用 relAge/freshCls，每秒滚动刷新） ---------- */
+function wFreshAll(){
+  var el=$("sf-watch");
+  if(!el)return;
+  if(!WATCH.lastFetch){
+    el.textContent="数据更新：—";
+    el.className="sfresh old";
+    el.title="自选区尚未在本会话刷新（点「⟳ 刷新自选」拉取）";
+    return;
+  }
+  el.textContent="数据更新："+relTime(WATCH.lastFetch);
+  el.className="sfresh"+freshCls(WATCH.lastFetch);
+  el.title="自选区最近一次刷新（各卡行情时间以卡内标注为准）："+absHM(WATCH.lastFetch);
+}
+function wFreshTick(){
+  var pane=$("pane-watch");
+  if(!pane||pane.hidden)return;
+  Array.prototype.forEach.call(document.querySelectorAll("#wGrid .card"),function(card){
+    var code=(card.id||"").slice(2);
+    var q=WATCH.snap[code];
+    var el=card.querySelector(".fresh");
+    if(!el)return;
+    var age=(q&&isNum(q.ts))?relAge(q.ts):null;
+    if(!age){
+      el.innerHTML='<span class="fclk">🕐</span>数据更新：—';
+      el.className="fresh old";
+      return;
+    }
+    el.innerHTML='<span class="fclk">🕐</span>数据更新：<b>'+age+'</b>';
+    el.className="fresh"+freshCls(q.ts);
+    el.title="数据时间："+absHM(q.ts);
+  });
+  wFreshAll();
+}
+
+/* ---------- 全量刷新（腾讯主源批拉→未中者东财兜底；失败卡保留快照显示） ---------- */
+function wFetch(){
+  if(WATCH.fetching)return Promise.resolve();
+  if(!WATCH.list.length){wRender();wFreshAll();return Promise.resolve()}
+  WATCH.fetching=true;
+  var btn=$("wSync");
+  if(btn)btn.classList.add("loading");
+  var symbols=WATCH.list.map(function(x){var ex=wExch(x.c);return ex?ex.tx+x.c:null}).filter(Boolean);
+  return wTx(symbols)
+    .catch(function(){return{}})
+    .then(function(txOut){
+      var miss=WATCH.list.filter(function(x){return !txOut[x.c]}).map(function(x){return x.c});
+      return Promise.all(miss.map(function(c){return wEm(c,3).catch(function(){return null})}))
+        .then(function(emArr){
+          var emOut={};
+          emArr.forEach(function(q,i){if(q)emOut[miss[i]]=q});
+          return {tx:txOut,em:emOut};
+        });
+    })
+    .then(function(res){
+      var nOk=0;
+      WATCH.list.forEach(function(x){
+        var q=res.tx[x.c]||res.em[x.c];
+        if(q){
+          nOk++;
+          if(q.n)x.n=q.n;
+          W_LIVE[x.c]=1;
+          WATCH.snap[x.c]={n:q.n||x.n,p:q.p,prev:q.prev,chg:q.chg,pct:q.pct,high:q.high,low:q.low,vol:q.vol,amt:q.amt,time:q.time,ts:q.ts,src:q.src};
+        }
+      });
+      WATCH.lastFetch=Date.now();
+      wSave();
+      WATCH.list.forEach(function(x){wRegister(x.c)});
+      wRender();
+      wFreshAll();
+      if(nOk<WATCH.list.length)wMsg("本轮拉到 "+nOk+"/"+WATCH.list.length+"：未拉到的保留快照显示（腾讯与东财均受限），可点「⟳ 刷新自选」重试","err");
+    })
+    .catch(function(){})
+    .then(function(){
+      WATCH.fetching=false;
+      var b=$("wSync");
+      if(b)b.classList.remove("loading");
+      wFreshAll();
+    });
+}
+
+/* ---------- 添加（先校验格式/前缀/重复→单拉校验存在性→成功才入列） ---------- */
+function wAdd(){
+  var inp=$("wInput");
+  var code=(inp.value||"").replace(/\s+/g,"").slice(0,6);
+  inp.value="";
+  if(!code){wMsg("输入非法：请输入 6 位数字股票代码（当前输入为空）","err");return}
+  if(!/^\d{6}$/.test(code)){wMsg("输入非法：仅接受 6 位数字股票代码（当前「"+code+"」）","err");return}
+  var ex=wExch(code);
+  if(!ex){wMsg("输入非法：无法识别前缀「"+code.slice(0,2)+"」——支持 60/68（沪）· 00/30（深）· 4/8/92（北交所）","err");return}
+  if(WATCH.list.some(function(x){return x.c===code})){wMsg(code+" 已在自选列表中（卡片右上角 ✕ 可删除）","err");return}
+  if(WATCH.list.length>=50){wMsg("自选已达上限 50 只，请先删除部分自选","err");return}
+  wMsg("正在校验 "+code+"（腾讯行情 → 东财兜底）…","");
+  wTx([ex.tx+code])
+    .catch(function(){return{}})
+    .then(function(out){
+      if(out[code])return out[code];
+      return wEm(code,3);
+    })
+    .then(function(q){
+      WATCH.list.push({c:code,n:(q.n||"").slice(0,24)});
+      W_LIVE[code]=1;
+      WATCH.snap[code]={n:q.n||"",p:q.p,prev:q.prev,chg:q.chg,pct:q.pct,high:q.high,low:q.low,vol:q.vol,amt:q.amt,time:q.time,ts:q.ts,src:q.src};
+      wSave();
+      wRegister(code);
+      wRender();
+      wFreshAll();
+      wMsg("已添加 "+(q.n||code)+"（"+code+" · "+ex.label+"），点卡片可看历史走势","ok");
+    })
+    .catch(function(){
+      wMsg("未添加："+code+" 代码不存在或行情接口受限（腾讯与东财均未返回数据）","err");
+    });
+}
+/* ---------- 删除 ---------- */
+function wRemove(code){
+  if(!code)return;
+  var hit=WATCH.list.filter(function(x){return x.c===code})[0];
+  WATCH.list=WATCH.list.filter(function(x){return x.c!==code});
+  delete WATCH.snap[code];
+  delete W_LIVE[code];
+  try{delete HIST_API["w"+code]}catch(e){}
+  try{delete HIST_CACHE["w"+code]}catch(e){}
+  WATCH.list.forEach(function(x){wRegister(x.c)});   /* 重排卡片配色 */
+  wSave();
+  wRender();
+  wFreshAll();
+  wMsg("已删除 "+(hit?((hit.n||"")+"（"+code+"）"):code),"ok");
+}
+
+/* ---------- 顶部Tab切换（选择记忆于 localStorage，默认宏观） ---------- */
+function switchTab(t){
+  $("tabBtn-macro").className="tab"+(t==="macro"?" on":"");
+  $("tabBtn-watch").className="tab"+(t==="watch"?" on":"");
+  $("pane-macro").hidden=(t!=="macro");
+  $("pane-watch").hidden=(t!=="watch");
+  lsSet(LS_TAB,t);
+  if(t==="watch"&&(!WATCH.lastFetch||Date.now()-WATCH.lastFetch>60*1000))wFetch();
+}
+$("tabBtn-macro").addEventListener("click",function(){switchTab("macro")});
+$("tabBtn-watch").addEventListener("click",function(){switchTab("watch")});
+$("wAdd").addEventListener("click",wAdd);
+$("wSync").addEventListener("click",function(){wFetch()});
+$("wInput").addEventListener("keydown",function(e){if(e.key==="Enter"||e.keyCode===13)wAdd()});
+$("wInput").addEventListener("input",function(){this.value=this.value.replace(/\D/g,"").slice(0,6)});
+
+/* ---------- 自选卡事件委托（历史弹层/删除；动态卡不参与全局 init 绑定） ---------- */
+$("wGrid").addEventListener("click",function(ev){
+  var t=ev.target;
+  if(!t||!t.closest)return;
+  var del=t.closest(".wdel");
+  if(del){ev.stopPropagation();wRemove(del.getAttribute("data-code"));return}
+  var a=t.closest("a.chart");
+  if(a){ev.stopPropagation();openChart(a.getAttribute("data-key"));return}
+  if(t.closest("a")||t.closest("input")||t.closest("button"))return;
+  var card=t.closest(".card");
+  if(card&&(/^w-/).test(card.id||""))openChart("w"+card.id.slice(2));
+});
+
+/* ============ V2.11 自选持久化双保险：URL hash 同步 + 📤导出/📥导入 ============ */
+/* URL hash 读取：#w=600519,000001…（Via书签保存完整URL后，清数据也能一键恢复自选） */
+function hashRead(){
+  var h=location.hash||"";
+  if(h.charAt(0)==="#")h=h.slice(1);
+  var m=/(?:^|&)w=([^&]*)/.exec(h);
+  if(!m)return [];
+  var seen={},out=[];
+  (m[1].match(/\d{6}/g)||[]).forEach(function(c){
+    if(!seen[c]&&wExch(c)&&out.length<50){seen[c]=1;out.push(c)}
+  });
+  return out;
+}
+/* URL hash 写入：replaceState 优先（不产生历史堆栈，返回键不回跳）；异常降级 location.hash */
+function hashWrite(){
+  var codes=WATCH.list.map(function(x){return x.c}).join(",");
+  var nh=codes?("#w="+codes):"";
+  if((location.hash||"")===nh)return;
+  try{history.replaceState(null,"",location.href.split("#")[0]+nh)}
+  catch(e){try{location.hash=nh||"#"}catch(e2){}}
+}
+/* 复制到剪贴板（clipboard API 优先 → execCommand 兜底，file://下均可降级） */
+function copyText(txt,okMsg){
+  function ok(){wMsg(okMsg||"已复制到剪贴板","ok")}
+  function fb(){
+    try{
+      var ta=document.createElement("textarea");
+      ta.value=txt;ta.readOnly=true;
+      ta.style.cssText="position:fixed;top:0;left:0;opacity:0";
+      document.body.appendChild(ta);
+      ta.select();if(ta.setSelectionRange)ta.setSelectionRange(0,txt.length);
+      var done=document.execCommand("copy");
+      document.body.removeChild(ta);
+      done?ok():wMsg("复制失败：请长按文本框手动全选复制","err");
+    }catch(e){wMsg("复制失败：请长按文本框手动全选复制","err")}
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(ok,fb);
+  else fb();
+}
+/* ---------- 📤 导出自选（纯代码 / 完整地址两种载体） ---------- */
+function wExportOpen(){
+  if(!WATCH.list.length){wMsg("自选列表为空，暂无可导出内容","err");return}
+  var codes=WATCH.list.map(function(x){return x.c});
+  $("wioTitle").textContent="📤 导出自选代码（"+codes.length+" 只）";
+  $("wioBody").innerHTML=
+    '<div class="wio-note">载体一 · <b>纯代码</b>：最通用，可存备忘录/发给其他设备，用本页「📥导入」或任何版本看板恢复：</div>'+
+    '<textarea id="wioTa" readonly>'+codes.join(",")+'</textarea>'+
+    '<div class="wio-btnrow">'+
+    '<button class="wio-btn primary" id="wioCopyCodes">📋 复制纯代码</button>'+
+    '<button class="wio-btn" id="wioCopyUrl">🔗 复制完整地址（含自选）</button>'+
+    '</div>'+
+    '<div class="wio-note">载体二 · <b>完整地址</b>：末尾含 #w=自选代码，在 Via 地址栏打开即自动恢复自选；建议粘贴到备忘录保存，或在 Via 中「添加书签」。</div>';
+  $("wioModal").hidden=false;
+  $("wioCopyCodes").addEventListener("click",function(){copyText(codes.join(","),"已复制 "+codes.length+" 只自选代码")});
+  $("wioCopyUrl").addEventListener("click",function(){hashWrite();copyText(location.href,"已复制完整地址（含自选代码）")});
+  var ta=$("wioTa");
+  if(ta)ta.addEventListener("click",function(){this.select()});
+}
+/* ---------- 📥 导入自选（逗号/空格/换行分隔均可，自动校验·去重·守上限） ---------- */
+function wImportOpen(){
+  $("wioTitle").textContent="📥 导入自选代码";
+  $("wioBody").innerHTML=
+    '<div class="wio-note">粘贴自选代码（逗号 / 空格 / 换行分隔均可），如 <b>600519, 000001, 300750, 688981</b>。仅接受 6 位 A 股代码（60/68 沪 · 00/30 深 · 4/8/92 北交所）；重复、无效与超过上限 50 只的自动跳过。</div>'+
+    '<textarea id="wioTaIn" placeholder="600519, 000001, 300750, 688981 …"></textarea>'+
+    '<div class="wio-btnrow"><button class="wio-btn primary" id="wioDoImport">✅ 开始导入</button></div>'+
+    '<div class="wio-count" id="wioImportMsg"></div>';
+  $("wioModal").hidden=false;
+  var ta=$("wioTaIn");
+  if(ta)setTimeout(function(){try{ta.focus()}catch(e){}},80);
+  $("wioDoImport").addEventListener("click",function(){
+    var txt=(ta&&ta.value)||"";
+    if(!String(txt).trim()){$("wioImportMsg").textContent="输入为空：请先粘贴自选代码";return}
+    var seen={},cand=[];
+    (String(txt).match(/\d{6}/g)||[]).forEach(function(c){if(!seen[c]){seen[c]=1;cand.push(c)}});
+    var bad=0,added=0,skip=0;
+    cand.forEach(function(c){
+      if(!wExch(c)){bad++;return}
+      if(WATCH.list.some(function(x){return x.c===c})){skip++;return}
+      if(WATCH.list.length>=50){skip++;return}
+      WATCH.list.push({c:c,n:""});added++;
+    });
+    wSave();
+    WATCH.list.forEach(function(x){wRegister(x.c)});
+    wRender();wFreshAll();
+    if(added)wFetch();
+    $("wioImportMsg").textContent="导入完成：新增 "+added+" 只 ｜ 跳过（重复/超上限）"+skip+" 只 ｜ 无效代码 "+bad+" 个";
+    if(added)wMsg("已导入 "+added+" 只自选，正在拉取名称与行情…","ok");
+  });
+}
+$("wExport").addEventListener("click",wExportOpen);
+$("wImport").addEventListener("click",wImportOpen);
+$("wioClose").addEventListener("click",function(){$("wioModal").hidden=true});
+$("wioModal").addEventListener("click",function(ev){if(ev.target===this)this.hidden=true});
+
+/* ============ 初始化 ============ */
+Object.keys(REF_MS).forEach(function(k){FRESH[k]=REF_MS[k]});   /* 首拉前按参考值快照时间显示 */
+/* V2.10：恢复自选股列表（localStorage）与上次所在tab */
+wLoad();
+/* V2.11：URL hash 自选恢复（书签双保险——本机 localStorage 为空/被清时，从书签完整 URL 一键恢复） */
+var HC=hashRead(),wRestored=false;
+if(HC.length&&!WATCH.list.length){
+  WATCH.list=HC.map(function(c){return{c:c,n:""}});
+  wSave();wRestored=true;
+  wMsg("已从书签/链接地址恢复 "+WATCH.list.length+" 只自选，正在拉取名称与行情…","ok");
+}else if(HC.length&&WATCH.list.map(function(x){return x.c}).join(",")!==HC.join(",")){
+  hashWrite();   /* 本机列表为准：旧书签带来的过时代码就地刷新为当前列表（地址栏实时保鲜） */
+}
+WATCH.list.forEach(function(x){wRegister(x.c)});
+wRender();
+switchTab(wRestored?"watch":(lsGet(LS_TAB)==="watch"?"watch":"macro"));
+Object.keys(STATIC).forEach(function(k){var lp=STATIC[k].pts[STATIC[k].pts.length-1];FRESH[k]=periodStamp(lp.d)});
+FRESH.fed=pStamp("2026-09-28 12:00");   /* Fed 押注区：参考口径整理时间 */
+Object.keys(STATIC).forEach(renderSpark);
+renderFresh();
+$("btnSync").addEventListener("click",function(){   /* V2.16：手动刷新=安全接管未落定的旧轮；触发链任何异常都兜底解除按钮 loading */
+  try{HIST_CACHE={};fetchAll(true)}
+  catch(e){try{$("btnSync").classList.remove("loading")}catch(_){}}
+});
+window.addEventListener("load",function(){fetchAll();wFetch()});   /* V2.10：宏观与自选同刷 */
+envBoot();tickClock();                    /* V2.13：启动环境自检（快照/沙箱/受限路径）+ 时钟心跳即刻起跳 */
+$("ebClose").addEventListener("click",function(){   /* V2.13：横幅可关闭（知情后不打扰）；每轮拉取若仍全失败会再次判定 */
+  var el=$("envBanner");if(el)el.classList.remove("show");ENV.bannerShown=false;
+});
+setInterval(function(){fetchAll();wFetch()},5*60*1000);     /* 每5分钟自动刷新（V2.10：宏观+自选） */
+setInterval(function(){renderLastSync();renderFresh();wFreshTick();tickClock()},1000);              /* 「最后刷新」与各卡数据时效标注每秒滚动（仅更新显示，不重新拉数；V2.10：自选区时效同滚；V2.13：页面时钟心跳） */
+document.addEventListener("visibilitychange",function(){    /* 回到页面自动刷新 */
+  if(document.visibilityState==="visible"&&Date.now()-lastFetch>60*1000){fetchAll();wFetch()}
+});
+</script>
+</body>
+</html>
